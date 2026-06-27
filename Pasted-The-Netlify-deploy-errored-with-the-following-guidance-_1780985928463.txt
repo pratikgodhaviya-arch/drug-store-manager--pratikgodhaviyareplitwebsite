@@ -1,0 +1,126 @@
+The Netlify deploy errored, with the following guidance provided:
+
+- Relevant log lines
+  - The build runs the workspace build: [#L75](#L75).
+  - Vite is invoked for the package: [#L78](#L78).
+  - Vite fails to load the config and the build errors because a required env var is missing: [#L79](#L79), [#L81](#L81).
+  - pnpm exits with status 1 and Netlify marks the build failed: [#L92-L94](#L92-L94), [#L100-L104](#L100-L104).
+
+Diagnosis
+- Error type: runtime configuration error during Vite config evaluation.
+- Cause: vite.config.ts (or code it imports) requires the PORT environment variable and throws when it is not set. The error shown is "Error: PORT environment variable is required but was not provided." ([#L81](#L81)). On Netlify builds no PORT is provided by default, so vite config throws and the build fails.
+
+Solution (two options — pick one)
+
+Option A — Recommended: make vite.config.ts tolerate missing PORT (fix the config)
+- Edit artifacts/drugstore/vite.config.ts so it does not throw when PORT is missing during CI/build. Either provide a sensible default or only require PORT for "serve" (dev) mode. Example change:
+
+```ts
+// artifacts/drugstore/vite.config.ts
+import { defineConfig } from 'vite';
+
+export default defineConfig(({ command }) => {
+  // provide a default for CI/build, only require PORT for `vite dev` if you really need it
+  const port = process.env.PORT ? Number(process.env.PORT) : 5173;
+
+  return {
+    server: {
+      port,
+    },
+    // ...rest of your config
+  };
+});
+```
+
+- If your config currently does something like `if (!process.env.PORT) throw new Error('PORT environment variable is required')`, modify it so that check runs only when command === 'serve'.
+
+Reason: Vite's config runs during build, and CI doesn't provide PORT. Making config robust prevents build-time exceptions.
+
+Option B — Set PORT in Netlify build environment (workaround)
+- If you cannot change vite.config.ts, set PORT for Netlify builds. Two ways:
+
+  1) Add to netlify.toml (committed to repo):
+```toml
+[build.environment]
+  PORT = "5173"
+```
+  2) Or set an Environment Variable in the Netlify UI: Site settings → Build & deploy → Environment → Add variable PORT = 5173
+
+  3) Or prefix the build command in netlify.toml:
+```toml
+[build]
+  command = "PORT=5173 pnpm --filter @workspace/drugstore... run build"
+  publish = "artifacts/drugstore/dist"
+```
+
+- Before adding any file-based config, verify the file exists and is committed (e.g. that artifacts/drugstore/vite.config.ts is in the repo) so Netlify picks it up.
+
+Why A is preferred: PORT is typically a runtime/dev concern; making the build/config robust prevents CI-specific breakage and avoids setting runtime ports in CI.
+
+If you want, paste the relevant portion of your vite.config.ts and I can give the exact edit to stop throwing during builds.
+
+The relevant error logs are:
+
+Line 0: build-image version: ac6eb13fbf000e5c09ad677efd8b7c3c2d0142b6 (noble-new-builds)
+Line 1: buildbot version: d2b848b3f2d90a2e87635b1ad01adcf82666d2d6
+Line 2: Fetching cached dependencies
+Line 3: Failed to fetch cache, continuing with build
+Line 4: Fetching build zip file
+Line 5: Starting to prepare the repo for build
+Line 6: Custom publish path detected. Proceeding with the specified path: 'artifacts/drugstore/dist'
+Line 7: Custom build command detected. Proceeding with the specified command: 'pnpm --filter @workspace/drugstore... run build'
+Line 8: Installing dependencies
+Line 9: mise ~/.config/mise/config.toml tools: python@3.14.3
+Line 10: mise ~/.config/mise/config.toml tools: ruby@3.4.8
+Line 11: mise ~/.config/mise/config.toml tools: go@1.26.2
+Line 12: Downloading and installing node v22.22.3...
+Line 13: Downloading https://nodejs.org/dist/v22.22.3/node-v22.22.3-linux-x64.tar.xz...
+Line 66: ❯ Config file
+Line 67:   /opt/build/repo/netlify.toml
+Line 68: ​
+Line 69: ❯ Context
+Line 70:   production
+Line 71: ​
+Line 72: build.command from netlify.toml                               
+Line 73: ────────────────────────────────────────────────────────────────
+Line 74: ​
+Line 75: $ pnpm --filter @workspace/drugstore... run build
+Line 76: Failed during stage 'building site': Build script returned non-zero exit code: 2
+Line 77: Scope: 2 of 9 workspace projects
+Line 78: artifacts/drugstore build$ vite build --config vite.config.ts
+Line 79: artifacts/drugstore build: failed to load config from /opt/build/repo/artifacts/drugstore/vite.con
+Line 80: artifacts/drugstore build: error during build:
+Line 81: artifacts/drugstore build: Error: PORT environment variable is required but was not provided.
+Line 82: artifacts/drugstore build:     at file:///opt/build/repo/artifacts/drugstore/node_modules/.vite-temp/vi
+Line 83: artifacts/drugstore build:     at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+Line 84: artifacts/drugstore build:     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/load
+Line 85: artifacts/drugstore build:     at async loadConfigFromBundledFile (file:///opt/build/repo/node_modules/
+Line 86: artifacts/drugstore build:     at async bundleAndLoadConfigFile (file:///opt/build/repo/node_modules/.p
+Line 87: artifacts/drugstore build:     at async loadConfigFromFile (file:///opt/build/repo/node_modules/.pnpm/v
+Line 88: artifacts/drugstore build:     at async resolveConfig (file:///opt/build/repo/node_modules/.pnpm/vite@7
+Line 89: artifacts/drugstore build:     at async createBuilder (file:///opt/build/repo/node_modules/.pnpm/vite@7
+Line 90: artifacts/drugstore build:     at async CAC.<anonymous> (file:///opt/build/repo/node_modules/.pnpm/vite
+Line 91: artifacts/drugstore build: Failed
+Line 92: /opt/build/repo/artifacts/drugstore:
+Line 93:  ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @workspace/drugstore@0.0.0 build: `vite build --config vite.config.
+Line 94: Exit status 1
+Line 95: ​
+Line 96: "build.command" failed                                        
+Line 97: ────────────────────────────────────────────────────────────────
+Line 98: ​
+Line 99:   Error message
+Line 100:   Command failed with exit code 1: pnpm --filter @workspace/drugstore... run build
+Line 101: ​
+Line 102:   Error location
+Line 103:   In build.command from netlify.toml:
+Line 104:   pnpm --filter @workspace/drugstore... run build
+Line 105: ​
+Line 106:   Resolved config
+Line 107:   build:
+Line 108:     command: pnpm --filter @workspace/drugstore... run build
+Line 109:     commandOrigin: config
+Line 110:     publish: /opt/build/repo/artifacts/drugstore/dist
+Line 111:     publishOrigin: config
+Line 112: Build failed due to a user error: Build script returned non-zero exit code: 2
+Line 113: Failing build: Failed to build site
+Line 114: Finished processing build request in 17.168s

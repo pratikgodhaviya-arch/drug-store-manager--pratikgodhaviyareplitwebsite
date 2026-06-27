@@ -1,0 +1,774 @@
+# drug_store_management.py
+
+import datetime
+import json
+import os
+from datetime import datetime, timedelta
+from typing import Dict, List, Optional
+import tkinter as tk
+from tkinter import ttk, messagebox, simpledialog
+from tkinter import font as tkfont
+
+class DrugStoreDB:
+    """Database handler for drug store management"""
+    
+    def __init__(self, filename="drugstore_data.json"):
+        self.filename = filename
+        self.data = self.load_data()
+        
+    def load_data(self):
+        if os.path.exists(self.filename):
+            with open(self.filename, 'r') as f:
+                return json.load(f)
+        else:
+            return {
+                "medicines": {},
+                "batches": {},
+                "customers": {},
+                "suppliers": {},
+                "bills": {},
+                "receipts": {},
+                "bill_counter": 1,
+                "receipt_counter": 1
+            }
+    
+    def save_data(self):
+        with open(self.filename, 'w') as f:
+            json.dump(self.data, f, indent=4, default=str)
+    
+    def add_medicine(self, medicine_id, name, company, category, hsn_code, gst, price):
+        self.data["medicines"][medicine_id] = {
+            "id": medicine_id,
+            "name": name,
+            "company": company,
+            "category": category,
+            "hsn_code": hsn_code,
+            "gst": float(gst),
+            "price": float(price)
+        }
+        self.save_data()
+    
+    def add_batch(self, batch_no, medicine_id, quantity, mrp, purchase_price, expiry_date, manufactured_date):
+        batch_id = f"{medicine_id}_{batch_no}"
+        self.data["batches"][batch_id] = {
+            "batch_no": batch_no,
+            "medicine_id": medicine_id,
+            "quantity": float(quantity),
+            "mrp": float(mrp),
+            "purchase_price": float(purchase_price),
+            "expiry_date": expiry_date,
+            "manufactured_date": manufactured_date,
+            "created_date": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        }
+        self.save_data()
+    
+    def update_batch_quantity(self, batch_id, quantity_sold):
+        if batch_id in self.data["batches"]:
+            self.data["batches"][batch_id]["quantity"] -= quantity_sold
+            self.save_data()
+    
+    def get_available_batches(self, medicine_id):
+        available = []
+        for batch_id, batch in self.data["batches"].items():
+            if batch["medicine_id"] == medicine_id and batch["quantity"] > 0:
+                # Check expiry
+                expiry_date = datetime.strptime(batch["expiry_date"], "%Y-%m-%d")
+                if expiry_date > datetime.now():
+                    available.append(batch)
+        return available
+    
+    def create_bill(self, customer_name, items, total_amount, gst_amount, discount):
+        bill_id = f"BILL{self.data['bill_counter']:06d}"
+        bill_data = {
+            "bill_id": bill_id,
+            "customer_name": customer_name,
+            "date": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "items": items,
+            "total_amount": float(total_amount),
+            "gst_amount": float(gst_amount),
+            "discount": float(discount),
+            "final_amount": float(total_amount) + float(gst_amount) - float(discount)
+        }
+        self.data["bills"][bill_id] = bill_data
+        self.data["bill_counter"] += 1
+        self.save_data()
+        return bill_id
+    
+    def create_receipt(self, bill_id, amount_paid, payment_mode):
+        receipt_id = f"REC{self.data['receipt_counter']:06d}"
+        receipt_data = {
+            "receipt_id": receipt_id,
+            "bill_id": bill_id,
+            "date": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "amount_paid": float(amount_paid),
+            "payment_mode": payment_mode
+        }
+        self.data["receipts"][receipt_id] = receipt_data
+        self.data["receipt_counter"] += 1
+        self.save_data()
+        return receipt_id
+
+class DrugStoreGUI:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Drug Store Management System - Like Marg ERP")
+        self.root.geometry("1400x800")
+        self.db = DrugStoreDB()
+        
+        # Style configuration
+        style = ttk.Style()
+        style.theme_use('clam')
+        style.configure('Title.TLabel', font=('Helvetica', 16, 'bold'))
+        style.configure('Heading.TLabel', font=('Helvetica', 12, 'bold'))
+        
+        self.create_menu()
+        self.create_main_dashboard()
+        
+    def create_menu(self):
+        menubar = tk.Menu(self.root)
+        self.root.config(menu=menubar)
+        
+        # File Menu
+        file_menu = tk.Menu(menubar, tearoff=0)
+        menubar.add_cascade(label="File", menu=file_menu)
+        file_menu.add_command(label="Backup Data", command=self.backup_data)
+        file_menu.add_command(label="Restore Data", command=self.restore_data)
+        file_menu.add_separator()
+        file_menu.add_command(label="Exit", command=self.root.quit)
+        
+        # Masters Menu
+        masters_menu = tk.Menu(menubar, tearoff=0)
+        menubar.add_cascade(label="Masters", menu=masters_menu)
+        masters_menu.add_command(label="Add Medicine", command=self.open_medicine_form)
+        masters_menu.add_command(label="Add Batch", command=self.open_batch_form)
+        masters_menu.add_command(label="Manage Suppliers", command=self.open_supplier_form)
+        masters_menu.add_command(label="Manage Customers", command=self.open_customer_form)
+        
+        # Transactions Menu
+        trans_menu = tk.Menu(menubar, tearoff=0)
+        menubar.add_cascade(label="Transactions", menu=trans_menu)
+        trans_menu.add_command(label="New Bill", command=self.open_billing_screen)
+        trans_menu.add_command(label="Receive Payment", command=self.open_receipt_screen)
+        trans_menu.add_command(label="Purchase Entry", command=self.open_purchase_screen)
+        
+        # Reports Menu
+        reports_menu = tk.Menu(menubar, tearoff=0)
+        menubar.add_cascade(label="Reports", menu=reports_menu)
+        reports_menu.add_command(label="Stock Report", command=self.show_stock_report)
+        reports_menu.add_command(label="Expiry Report", command=self.show_expiry_report)
+        reports_menu.add_command(label="Sales Report", command=self.show_sales_report)
+        reports_menu.add_command(label="Bill Details", command=self.view_bills)
+        
+    def create_main_dashboard(self):
+        # Main frame
+        main_frame = ttk.Frame(self.root, padding="10")
+        main_frame.grid(row=0, column=0, sticky=(tk.W, tk.E, tk.N, tk.S))
+        
+        # Title
+        title_label = ttk.Label(main_frame, text="DRUG STORE MANAGEMENT SYSTEM", 
+                                style='Title.TLabel')
+        title_label.grid(row=0, column=0, columnspan=4, pady=20)
+        
+        # Summary Cards
+        self.create_summary_cards(main_frame)
+        
+        # Quick Actions
+        self.create_quick_actions(main_frame)
+        
+        # Recent Activities
+        self.create_recent_activities(main_frame)
+        
+    def create_summary_cards(self, parent):
+        card_frame = ttk.Frame(parent)
+        card_frame.grid(row=1, column=0, columnspan=4, pady=10, sticky=(tk.W, tk.E))
+        
+        # Total Medicines
+        total_medicines = len(self.db.data["medicines"])
+        self.create_card(card_frame, "Total Medicines", str(total_medicines), 0)
+        
+        # Total Batches
+        total_batches = len(self.db.data["batches"])
+        self.create_card(card_frame, "Total Batches", str(total_batches), 1)
+        
+        # Today's Sales
+        today_sales = self.get_today_sales()
+        self.create_card(card_frame, "Today's Sales", f"₹{today_sales:,.2f}", 2)
+        
+        # Expiring Soon
+        expiring = self.get_expiring_medicines()
+        self.create_card(card_frame, "Expiring in 30 Days", str(expiring), 3)
+        
+    def create_card(self, parent, title, value, column):
+        card = tk.Frame(parent, relief=tk.RAISED, borderwidth=2, bg='white')
+        card.grid(row=0, column=column, padx=10, pady=5, sticky='nsew')
+        
+        title_label = tk.Label(card, text=title, font=('Helvetica', 10), bg='white')
+        title_label.pack(pady=(10, 5))
+        
+        value_label = tk.Label(card, text=value, font=('Helvetica', 18, 'bold'), 
+                               fg='blue', bg='white')
+        value_label.pack(pady=(0, 10))
+        
+    def create_quick_actions(self, parent):
+        actions_frame = ttk.LabelFrame(parent, text="Quick Actions", padding="10")
+        actions_frame.grid(row=2, column=0, columnspan=4, pady=10, sticky=(tk.W, tk.E))
+        
+        buttons = [
+            ("New Bill", self.open_billing_screen),
+            ("Add Medicine", self.open_medicine_form),
+            ("Add Batch", self.open_batch_form),
+            ("Stock Report", self.show_stock_report),
+            ("Expiry Alert", self.show_expiry_report),
+            ("View Bills", self.view_bills)
+        ]
+        
+        for i, (text, command) in enumerate(buttons):
+            btn = ttk.Button(actions_frame, text=text, command=command, width=20)
+            btn.grid(row=0, column=i, padx=5, pady=5)
+            
+    def create_recent_activities(self, parent):
+        recent_frame = ttk.LabelFrame(parent, text="Recent Activities", padding="10")
+        recent_frame.grid(row=3, column=0, columnspan=4, pady=10, sticky=(tk.W, tk.E))
+        
+        # Recent Bills
+        recent_bills = list(self.db.data["bills"].values())[-5:]
+        if recent_bills:
+            for i, bill in enumerate(recent_bills):
+                bill_text = f"{bill['bill_id']} - {bill['customer_name']} - ₹{bill['final_amount']:.2f} - {bill['date']}"
+                ttk.Label(recent_frame, text=bill_text).grid(row=i, column=0, sticky=tk.W, pady=2)
+    
+    def open_medicine_form(self):
+        form_window = tk.Toplevel(self.root)
+        form_window.title("Add New Medicine")
+        form_window.geometry("500x500")
+        
+        fields = {}
+        labels = ["Medicine ID", "Medicine Name", "Company", "Category", "HSN Code", "GST %", "Price"]
+        
+        for i, label in enumerate(labels):
+            ttk.Label(form_window, text=label + ":").grid(row=i, column=0, padx=10, pady=5, sticky=tk.W)
+            entry = ttk.Entry(form_window, width=30)
+            entry.grid(row=i, column=1, padx=10, pady=5)
+            fields[label.lower().replace(" ", "_")] = entry
+        
+        def save_medicine():
+            try:
+                self.db.add_medicine(
+                    fields["medicine_id"].get(),
+                    fields["medicine_name"].get(),
+                    fields["company"].get(),
+                    fields["category"].get(),
+                    fields["hsn_code"].get(),
+                    fields["gst_%"].get(),
+                    fields["price"].get()
+                )
+                messagebox.showinfo("Success", "Medicine added successfully!")
+                form_window.destroy()
+            except Exception as e:
+                messagebox.showerror("Error", f"Failed to add medicine: {str(e)}")
+        
+        ttk.Button(form_window, text="Save Medicine", command=save_medicine).grid(row=len(labels), column=0, columnspan=2, pady=20)
+    
+    def open_batch_form(self):
+        form_window = tk.Toplevel(self.root)
+        form_window.title("Add Medicine Batch")
+        form_window.geometry("500x600")
+        
+        # Medicine selection
+        ttk.Label(form_window, text="Select Medicine:").grid(row=0, column=0, padx=10, pady=5, sticky=tk.W)
+        medicines = {mid: data['name'] for mid, data in self.db.data["medicines"].items()}
+        medicine_var = tk.StringVar()
+        medicine_combo = ttk.Combobox(form_window, textvariable=medicine_var, values=list(medicines.values()), width=27)
+        medicine_combo.grid(row=0, column=1, padx=10, pady=5)
+        
+        fields = {}
+        labels = ["Batch Number", "Quantity", "MRP", "Purchase Price", "Expiry Date (YYYY-MM-DD)", "Manufactured Date (YYYY-MM-DD)"]
+        
+        for i, label in enumerate(labels, start=1):
+            ttk.Label(form_window, text=label + ":").grid(row=i, column=0, padx=10, pady=5, sticky=tk.W)
+            entry = ttk.Entry(form_window, width=30)
+            entry.grid(row=i, column=1, padx=10, pady=5)
+            fields[label.lower().replace(" ", "_")] = entry
+        
+        def save_batch():
+            try:
+                selected_medicine = medicine_var.get()
+                medicine_id = None
+                for mid, name in medicines.items():
+                    if name == selected_medicine:
+                        medicine_id = mid
+                        break
+                
+                if not medicine_id:
+                    messagebox.showerror("Error", "Please select a medicine")
+                    return
+                
+                self.db.add_batch(
+                    fields["batch_number"].get(),
+                    medicine_id,
+                    fields["quantity"].get(),
+                    fields["mrp"].get(),
+                    fields["purchase_price"].get(),
+                    fields["expiry_date_(yyyy-mm-dd)"].get(),
+                    fields["manufactured_date_(yyyy-mm-dd)"].get()
+                )
+                messagebox.showinfo("Success", "Batch added successfully!")
+                form_window.destroy()
+            except Exception as e:
+                messagebox.showerror("Error", f"Failed to add batch: {str(e)}")
+        
+        ttk.Button(form_window, text="Save Batch", command=save_batch).grid(row=7, column=0, columnspan=2, pady=20)
+    
+    def open_billing_screen(self):
+        bill_window = tk.Toplevel(self.root)
+        bill_window.title("New Bill - Drug Store")
+        bill_window.geometry("1200x700")
+        
+        # Left side - Cart
+        left_frame = ttk.Frame(bill_window, padding="10")
+        left_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        
+        # Right side - Item selection
+        right_frame = ttk.Frame(bill_window, padding="10")
+        right_frame.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True)
+        
+        # Cart display
+        ttk.Label(left_frame, text="Shopping Cart", style='Heading.TLabel').pack(pady=10)
+        
+        cart_tree = ttk.Treeview(left_frame, columns=("Medicine", "Batch", "Qty", "MRP", "Total"), show="headings", height=20)
+        cart_tree.heading("Medicine", text="Medicine")
+        cart_tree.heading("Batch", text="Batch No")
+        cart_tree.heading("Qty", text="Quantity")
+        cart_tree.heading("MRP", text="MRP")
+        cart_tree.heading("Total", text="Total")
+        cart_tree.pack(fill=tk.BOTH, expand=True)
+        
+        # Cart totals
+        totals_frame = ttk.Frame(left_frame)
+        totals_frame.pack(pady=10, fill=tk.X)
+        
+        subtotal_label = ttk.Label(totals_frame, text="Subtotal: ₹0.00")
+        subtotal_label.pack()
+        
+        gst_label = ttk.Label(totals_frame, text="GST: ₹0.00")
+        gst_label.pack()
+        
+        total_label = ttk.Label(totals_frame, text="Total: ₹0.00", font=('Helvetica', 12, 'bold'))
+        total_label.pack()
+        
+        # Medicine selection on right
+        ttk.Label(right_frame, text="Add Items to Bill", style='Heading.TLabel').pack(pady=10)
+        
+        # Search medicine
+        ttk.Label(right_frame, text="Search Medicine:").pack()
+        search_entry = ttk.Entry(right_frame, width=40)
+        search_entry.pack(pady=5)
+        
+        medicine_listbox = tk.Listbox(right_frame, height=15, width=50)
+        medicine_listbox.pack(pady=10)
+        
+        # Load medicines
+        medicines = {mid: data['name'] for mid, data in self.db.data["medicines"].items()}
+        for name in medicines.values():
+            medicine_listbox.insert(tk.END, name)
+        
+        def search_medicines(event=None):
+            search_term = search_entry.get().lower()
+            medicine_listbox.delete(0, tk.END)
+            for name in medicines.values():
+                if search_term in name.lower():
+                    medicine_listbox.insert(tk.END, name)
+        
+        search_entry.bind('<KeyRelease>', search_medicines)
+        
+        # Batch selection frame
+        batch_frame = ttk.LabelFrame(right_frame, text="Available Batches", padding="5")
+        batch_frame.pack(pady=10, fill=tk.X)
+        
+        batch_listbox = tk.Listbox(batch_frame, height=5, width=50)
+        batch_listbox.pack()
+        
+        qty_frame = ttk.Frame(right_frame)
+        qty_frame.pack(pady=10)
+        
+        ttk.Label(qty_frame, text="Quantity:").pack(side=tk.LEFT, padx=5)
+        qty_entry = ttk.Entry(qty_frame, width=10)
+        qty_entry.pack(side=tk.LEFT, padx=5)
+        
+        cart_items = []
+        
+        def load_batches(event=None):
+            selection = medicine_listbox.curselection()
+            if selection:
+                medicine_name = medicine_listbox.get(selection[0])
+                medicine_id = None
+                for mid, name in medicines.items():
+                    if name == medicine_name:
+                        medicine_id = mid
+                        break
+                
+                if medicine_id:
+                    batches = self.db.get_available_batches(medicine_id)
+                    batch_listbox.delete(0, tk.END)
+                    for batch in batches:
+                        batch_listbox.insert(tk.END, f"{batch['batch_no']} - Qty:{batch['quantity']} - MRP:{batch['mrp']}")
+        
+        medicine_listbox.bind('<<ListboxSelect>>', load_batches)
+        
+        def add_to_cart():
+            if not batch_listbox.curselection():
+                messagebox.showwarning("Warning", "Please select a batch")
+                return
+            
+            if not qty_entry.get():
+                messagebox.showwarning("Warning", "Please enter quantity")
+                return
+            
+            batch_text = batch_listbox.get(batch_listbox.curselection()[0])
+            batch_no = batch_text.split(" - ")[0]
+            
+            medicine_name = medicine_listbox.get(medicine_listbox.curselection()[0])
+            medicine_id = None
+            for mid, name in medicines.items():
+                if name == medicine_name:
+                    medicine_id = mid
+                    break
+            
+            # Get batch details
+            batch_id = f"{medicine_id}_{batch_no}"
+            batch = self.db.data["batches"][batch_id]
+            
+            quantity = float(qty_entry.get())
+            if quantity > batch['quantity']:
+                messagebox.showerror("Error", f"Insufficient stock! Only {batch['quantity']} available")
+                return
+            
+            total = quantity * batch['mrp']
+            
+            cart_items.append({
+                'medicine_id': medicine_id,
+                'medicine_name': medicine_name,
+                'batch_no': batch_no,
+                'batch_id': batch_id,
+                'quantity': quantity,
+                'mrp': batch['mrp'],
+                'total': total
+            })
+            
+            # Update cart display
+            cart_tree.insert('', 'end', values=(medicine_name, batch_no, quantity, batch['mrp'], total))
+            
+            # Update totals
+            subtotal = sum(item['total'] for item in cart_items)
+            gst = subtotal * 0.18  # Assuming 18% GST
+            total_bill = subtotal + gst
+            
+            subtotal_label.config(text=f"Subtotal: ₹{subtotal:.2f}")
+            gst_label.config(text=f"GST (18%): ₹{gst:.2f}")
+            total_label.config(text=f"Total: ₹{total_bill:.2f}")
+            
+            qty_entry.delete(0, tk.END)
+        
+        ttk.Button(right_frame, text="Add to Cart", command=add_to_cart).pack(pady=10)
+        
+        def finalize_bill():
+            if not cart_items:
+                messagebox.showwarning("Warning", "Cart is empty!")
+                return
+            
+            # Customer details
+            customer_name = simpledialog.askstring("Customer Details", "Enter Customer Name:")
+            if not customer_name:
+                customer_name = "Walk-in Customer"
+            
+            discount = simpledialog.askfloat("Discount", "Enter Discount Amount:", initialvalue=0)
+            if discount is None:
+                discount = 0
+            
+            subtotal = sum(item['total'] for item in cart_items)
+            gst = subtotal * 0.18
+            total_bill = subtotal + gst - discount
+            
+            # Create bill
+            bill_id = self.db.create_bill(customer_name, cart_items, subtotal, gst, discount)
+            
+            # Update stock
+            for item in cart_items:
+                self.db.update_batch_quantity(item['batch_id'], item['quantity'])
+            
+            # Ask for payment
+            payment = simpledialog.askfloat("Payment", f"Total Amount: ₹{total_bill:.2f}\nEnter Amount Received:")
+            if payment and payment > 0:
+                receipt_id = self.db.create_receipt(bill_id, payment, "Cash")
+                
+                # Show bill preview
+                self.show_bill_preview(bill_id)
+                
+                messagebox.showinfo("Success", f"Bill Created Successfully!\nBill ID: {bill_id}\nReceipt ID: {receipt_id}")
+                bill_window.destroy()
+            else:
+                messagebox.showinfo("Info", "Bill saved without payment")
+                bill_window.destroy()
+        
+        ttk.Button(right_frame, text="Finalize Bill", command=finalize_bill, style='Accent.TButton').pack(pady=20)
+    
+    def show_bill_preview(self, bill_id):
+        bill = self.db.data["bills"][bill_id]
+        
+        preview_window = tk.Toplevel(self.root)
+        preview_window.title(f"Bill Preview - {bill_id}")
+        preview_window.geometry("500x700")
+        
+        text_widget = tk.Text(preview_window, wrap=tk.WORD, font=('Courier', 10))
+        text_widget.pack(fill=tk.BOTH, expand=True, padx=20, pady=20)
+        
+        # Generate bill text
+        bill_text = f"""
+{'='*50}
+        DRUG STORE MANAGEMENT
+{'='*50}
+Bill No: {bill_id}
+Date: {bill['date']}
+Customer: {bill['customer_name']}
+
+{'='*50}
+Items:
+{'='*50}
+"""
+        
+        for item in bill['items']:
+            bill_text += f"\n{item['medicine_name']} (Batch: {item['batch_no']})\n"
+            bill_text += f"  Qty: {item['quantity']} x ₹{item['mrp']:.2f} = ₹{item['total']:.2f}\n"
+        
+        bill_text += f"""
+{'='*50}
+Subtotal: ₹{bill['total_amount']:.2f}
+GST (18%): ₹{bill['gst_amount']:.2f}
+Discount: ₹{bill['discount']:.2f}
+{'='*50}
+TOTAL: ₹{bill['final_amount']:.2f}
+{'='*50}
+
+Thank you for your purchase!
+        """
+        
+        text_widget.insert('1.0', bill_text)
+        text_widget.config(state=tk.DISABLED)
+        
+        ttk.Button(preview_window, text="Print", command=lambda: self.print_bill(text_widget)).pack(pady=10)
+    
+    def print_bill(self, text_widget):
+        # Simple print functionality
+        try:
+            text_widget.config(state=tk.NORMAL)
+            content = text_widget.get('1.0', tk.END)
+            # In a real application, you would send this to printer
+            messagebox.showinfo("Print", "Bill sent to printer!")
+        except:
+            messagebox.showerror("Error", "Could not print bill")
+    
+    def open_receipt_screen(self):
+        receipt_window = tk.Toplevel(self.root)
+        receipt_window.title("Receive Payment")
+        receipt_window.geometry("400x300")
+        
+        ttk.Label(receipt_window, text="Bill ID:").pack(pady=10)
+        bill_entry = ttk.Entry(receipt_window, width=30)
+        bill_entry.pack()
+        
+        ttk.Label(receipt_window, text="Amount Paid:").pack(pady=10)
+        amount_entry = ttk.Entry(receipt_window, width=30)
+        amount_entry.pack()
+        
+        ttk.Label(receipt_window, text="Payment Mode:").pack(pady=10)
+        mode_var = tk.StringVar(value="Cash")
+        mode_combo = ttk.Combobox(receipt_window, textvariable=mode_var, values=["Cash", "Card", "UPI", "Credit"])
+        mode_combo.pack()
+        
+        def create_receipt():
+            bill_id = bill_entry.get()
+            amount = amount_entry.get()
+            mode = mode_var.get()
+            
+            if bill_id not in self.db.data["bills"]:
+                messagebox.showerror("Error", "Bill ID not found!")
+                return
+            
+            receipt_id = self.db.create_receipt(bill_id, amount, mode)
+            messagebox.showinfo("Success", f"Receipt Created!\nReceipt ID: {receipt_id}")
+            receipt_window.destroy()
+        
+        ttk.Button(receipt_window, text="Create Receipt", command=create_receipt).pack(pady=20)
+    
+    def show_stock_report(self):
+        report_window = tk.Toplevel(self.root)
+        report_window.title("Stock Report")
+        report_window.geometry("1000x600")
+        
+        tree = ttk.Treeview(report_window, columns=("Medicine", "Batch No", "Quantity", "MRP", "Expiry Date", "Status"), show="headings")
+        tree.heading("Medicine", text="Medicine")
+        tree.heading("Batch No", text="Batch No")
+        tree.heading("Quantity", text="Quantity")
+        tree.heading("MRP", text="MRP")
+        tree.heading("Expiry Date", text="Expiry Date")
+        tree.heading("Status", text="Status")
+        
+        tree.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+        
+        for batch_id, batch in self.db.data["batches"].items():
+            medicine = self.db.data["medicines"].get(batch['medicine_id'], {})
+            medicine_name = medicine.get('name', 'Unknown')
+            
+            expiry_date = datetime.strptime(batch['expiry_date'], "%Y-%m-%d")
+            days_to_expiry = (expiry_date - datetime.now()).days
+            
+            if days_to_expiry < 0:
+                status = "EXPIRED"
+            elif days_to_expiry < 30:
+                status = "Expiring Soon"
+            else:
+                status = "Good"
+            
+            tree.insert('', 'end', values=(
+                medicine_name,
+                batch['batch_no'],
+                batch['quantity'],
+                batch['mrp'],
+                batch['expiry_date'],
+                status
+            ))
+    
+    def show_expiry_report(self):
+        report_window = tk.Toplevel(self.root)
+        report_window.title("Expiry Alert Report")
+        report_window.geometry("800x500")
+        
+        tree = ttk.Treeview(report_window, columns=("Medicine", "Batch No", "Quantity", "Expiry Date", "Days Left"), show="headings")
+        tree.heading("Medicine", text="Medicine")
+        tree.heading("Batch No", text="Batch No")
+        tree.heading("Quantity", text="Quantity")
+        tree.heading("Expiry Date", text="Expiry Date")
+        tree.heading("Days Left", text="Days Left")
+        
+        tree.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+        
+        for batch_id, batch in self.db.data["batches"].items():
+            expiry_date = datetime.strptime(batch['expiry_date'], "%Y-%m-%d")
+            days_left = (expiry_date - datetime.now()).days
+            
+            if days_left <= 30 and days_left >= 0:
+                medicine = self.db.data["medicines"].get(batch['medicine_id'], {})
+                medicine_name = medicine.get('name', 'Unknown')
+                
+                tree.insert('', 'end', values=(
+                    medicine_name,
+                    batch['batch_no'],
+                    batch['quantity'],
+                    batch['expiry_date'],
+                    days_left
+                ))
+    
+    def show_sales_report(self):
+        report_window = tk.Toplevel(self.root)
+        report_window.title("Sales Report")
+        report_window.geometry("1000x600")
+        
+        tree = ttk.Treeview(report_window, columns=("Bill ID", "Date", "Customer", "Amount", "Status"), show="headings")
+        tree.heading("Bill ID", text="Bill ID")
+        tree.heading("Date", text="Date")
+        tree.heading("Customer", text="Customer")
+        tree.heading("Amount", text="Amount")
+        tree.heading("Status", text="Status")
+        
+        tree.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+        
+        for bill_id, bill in self.db.data["bills"].items():
+            # Check if payment received
+            payment_received = any(receipt['bill_id'] == bill_id for receipt in self.db.data["receipts"].values())
+            status = "Paid" if payment_received else "Pending"
+            
+            tree.insert('', 'end', values=(
+                bill_id,
+                bill['date'],
+                bill['customer_name'],
+                f"₹{bill['final_amount']:.2f}",
+                status
+            ))
+    
+    def view_bills(self):
+        view_window = tk.Toplevel(self.root)
+        view_window.title("View Bills")
+        view_window.geometry("1000x600")
+        
+        tree = ttk.Treeview(view_window, columns=("Bill ID", "Date", "Customer", "Amount"), show="headings")
+        tree.heading("Bill ID", text="Bill ID")
+        tree.heading("Date", text="Date")
+        tree.heading("Customer", text="Customer")
+        tree.heading("Amount", text="Amount")
+        
+        tree.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+        
+        for bill_id, bill in self.db.data["bills"].items():
+            tree.insert('', 'end', values=(
+                bill_id,
+                bill['date'],
+                bill['customer_name'],
+                f"₹{bill['final_amount']:.2f}"
+            ))
+        
+        def view_details():
+            selection = tree.selection()
+            if selection:
+                item = tree.item(selection[0])
+                bill_id = item['values'][0]
+                self.show_bill_preview(bill_id)
+        
+        ttk.Button(view_window, text="View Details", command=view_details).pack(pady=10)
+    
+    def open_supplier_form(self):
+        messagebox.showinfo("Info", "Supplier management feature coming soon!")
+    
+    def open_customer_form(self):
+        messagebox.showinfo("Info", "Customer management feature coming soon!")
+    
+    def open_purchase_screen(self):
+        messagebox.showinfo("Info", "Purchase entry feature coming soon!")
+    
+    def get_today_sales(self):
+        today = datetime.now().strftime("%Y-%m-%d")
+        total = 0
+        for bill in self.db.data["bills"].values():
+            if bill['date'].startswith(today):
+                total += bill['final_amount']
+        return total
+    
+    def get_expiring_medicines(self):
+        count = 0
+        for batch in self.db.data["batches"].values():
+            expiry_date = datetime.strptime(batch['expiry_date'], "%Y-%m-%d")
+            if 0 <= (expiry_date - datetime.now()).days <= 30:
+                count += 1
+        return count
+    
+    def backup_data(self):
+        backup_filename = f"backup_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
+        import shutil
+        shutil.copy(self.db.filename, backup_filename)
+        messagebox.showinfo("Success", f"Data backed up to {backup_filename}")
+    
+    def restore_data(self):
+        from tkinter import filedialog
+        filename = filedialog.askopenfilename(filetypes=[("JSON files", "*.json")])
+        if filename:
+            import shutil
+            shutil.copy(filename, self.db.filename)
+            messagebox.showinfo("Success", "Data restored! Please restart the application.")
+            self.root.quit()
+
+def main():
+    root = tk.Tk()
+    app = DrugStoreGUI(root)
+    root.mainloop()
+
+if __name__ == "__main__":
+    main()

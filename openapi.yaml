@@ -1,0 +1,711 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: GHMRB UP OPD Management API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: medicines
+    description: Medicine master operations
+  - name: batches
+    description: Batch management operations
+  - name: bills
+    description: OPD billing operations
+  - name: receipts
+    description: Receipt operations
+  - name: reports
+    description: Reporting operations
+  - name: dashboard
+    description: Dashboard operations
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /medicines:
+    get:
+      operationId: listMedicines
+      tags: [medicines]
+      summary: List all medicines
+      responses:
+        "200":
+          description: List of medicines
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Medicine"
+    post:
+      operationId: createMedicine
+      tags: [medicines]
+      summary: Add a new medicine
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MedicineInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Medicine"
+
+  /medicines/{id}:
+    get:
+      operationId: getMedicine
+      tags: [medicines]
+      summary: Get a medicine by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Medicine details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Medicine"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateMedicine
+      tags: [medicines]
+      summary: Update a medicine
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MedicineUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Medicine"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteMedicine
+      tags: [medicines]
+      summary: Delete a medicine
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /batches:
+    get:
+      operationId: listBatches
+      tags: [batches]
+      summary: List all batches
+      parameters:
+        - name: medicineId
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: availableOnly
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: List of batches
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BatchWithMedicine"
+    post:
+      operationId: createBatch
+      tags: [batches]
+      summary: Add a new batch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BatchInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BatchWithMedicine"
+
+  /batches/{id}:
+    get:
+      operationId: getBatch
+      tags: [batches]
+      summary: Get a batch by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Batch details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BatchWithMedicine"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateBatch
+      tags: [batches]
+      summary: Update a batch
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BatchUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BatchWithMedicine"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteBatch
+      tags: [batches]
+      summary: Delete a batch
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /bills:
+    get:
+      operationId: listBills
+      tags: [bills]
+      summary: List all OPD bills
+      parameters:
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Filter by date (YYYY-MM-DD)
+      responses:
+        "200":
+          description: List of OPD bills
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Bill"
+    post:
+      operationId: createBill
+      tags: [bills]
+      summary: Create a new OPD bill
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BillInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Bill"
+
+  /bills/{id}:
+    get:
+      operationId: getBill
+      tags: [bills]
+      summary: Get an OPD bill by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Bill details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Bill"
+        "404":
+          description: Not found
+
+  /receipts:
+    get:
+      operationId: listReceipts
+      tags: [receipts]
+      summary: List all receipts
+      responses:
+        "200":
+          description: List of receipts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Receipt"
+    post:
+      operationId: createReceipt
+      tags: [receipts]
+      summary: Create a receipt for a bill
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReceiptInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Receipt"
+
+  /reports/stock:
+    get:
+      operationId: getStockReport
+      tags: [reports]
+      summary: Get stock report
+      responses:
+        "200":
+          description: Stock report
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StockReportItem"
+
+  /reports/expiry:
+    get:
+      operationId: getExpiryReport
+      tags: [reports]
+      summary: Get expiry alert report (items expiring within 30 days or already expired)
+      responses:
+        "200":
+          description: Expiry report
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ExpiryReportItem"
+
+  /reports/opd:
+    get:
+      operationId: getOpdReport
+      tags: [reports]
+      summary: Get OPD visit report
+      parameters:
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OPD report
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OpdReportItem"
+
+  /dashboard:
+    get:
+      operationId: getDashboard
+      tags: [dashboard]
+      summary: Get dashboard summary stats
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    Medicine:
+      type: object
+      required: [id, name, company, category, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        company:
+          type: string
+        category:
+          type: string
+        createdAt:
+          type: string
+
+    MedicineInput:
+      type: object
+      required: [name, company, category]
+      properties:
+        name:
+          type: string
+        company:
+          type: string
+        category:
+          type: string
+
+    MedicineUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        company:
+          type: string
+        category:
+          type: string
+
+    Batch:
+      type: object
+      required: [id, batchNo, medicineId, quantity, mrp, purchasePrice, expiryDate, manufacturedDate, createdAt]
+      properties:
+        id:
+          type: integer
+        batchNo:
+          type: string
+        medicineId:
+          type: integer
+        quantity:
+          type: number
+        mrp:
+          type: number
+        purchasePrice:
+          type: number
+        expiryDate:
+          type: string
+        manufacturedDate:
+          type: string
+        createdAt:
+          type: string
+
+    BatchWithMedicine:
+      type: object
+      required: [id, batchNo, medicineId, medicineName, medicineCompany, quantity, mrp, purchasePrice, expiryDate, manufacturedDate, createdAt]
+      properties:
+        id:
+          type: integer
+        batchNo:
+          type: string
+        medicineId:
+          type: integer
+        medicineName:
+          type: string
+        medicineCompany:
+          type: string
+        quantity:
+          type: number
+        mrp:
+          type: number
+        purchasePrice:
+          type: number
+        expiryDate:
+          type: string
+        manufacturedDate:
+          type: string
+        createdAt:
+          type: string
+
+    BatchInput:
+      type: object
+      required: [batchNo, medicineId, quantity, mrp, purchasePrice, expiryDate, manufacturedDate]
+      properties:
+        batchNo:
+          type: string
+        medicineId:
+          type: integer
+        quantity:
+          type: number
+        mrp:
+          type: number
+        purchasePrice:
+          type: number
+        expiryDate:
+          type: string
+        manufacturedDate:
+          type: string
+
+    BatchUpdate:
+      type: object
+      properties:
+        quantity:
+          type: number
+        mrp:
+          type: number
+        purchasePrice:
+          type: number
+        expiryDate:
+          type: string
+
+    BillItem:
+      type: object
+      required: [medicineId, medicineName, batchId, batchNo, quantity]
+      properties:
+        medicineId:
+          type: integer
+        medicineName:
+          type: string
+        batchId:
+          type: integer
+        batchNo:
+          type: string
+        quantity:
+          type: number
+
+    Bill:
+      type: object
+      required: [id, opdNo, patientName, age, sex, department, isFollowUp, date, items]
+      properties:
+        id:
+          type: integer
+        opdNo:
+          type: string
+        patientName:
+          type: string
+        age:
+          type: integer
+        sex:
+          type: string
+        department:
+          type: string
+        address:
+          type: ["string", "null"]
+        mobile:
+          type: ["string", "null"]
+        isFollowUp:
+          type: boolean
+          description: "True when this OPD number was already used before (a returning/follow-up patient)."
+        date:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/BillItem"
+
+    BillInput:
+      type: object
+      required: [opdNo, patientName, age, sex, department, items]
+      properties:
+        opdNo:
+          type: string
+        patientName:
+          type: string
+        age:
+          type: integer
+        sex:
+          type: string
+        department:
+          type: string
+        address:
+          type: string
+        mobile:
+          type: string
+        date:
+          type: string
+          description: "Optional entry date (YYYY-MM-DD). Defaults to now if omitted. Use for back-dated entries."
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/BillItem"
+
+    Receipt:
+      type: object
+      required: [id, receiptNo, billId, billNo, amountPaid, paymentMode, date]
+      properties:
+        id:
+          type: integer
+        receiptNo:
+          type: string
+        billId:
+          type: integer
+        billNo:
+          type: string
+        amountPaid:
+          type: number
+        paymentMode:
+          type: string
+        date:
+          type: string
+
+    ReceiptInput:
+      type: object
+      required: [billId, amountPaid, paymentMode]
+      properties:
+        billId:
+          type: integer
+        amountPaid:
+          type: number
+        paymentMode:
+          type: string
+
+    StockReportItem:
+      type: object
+      required: [batchId, batchNo, medicineId, medicineName, company, category, quantity, mrp, expiryDate, status, daysToExpiry]
+      properties:
+        batchId:
+          type: integer
+        batchNo:
+          type: string
+        medicineId:
+          type: integer
+        medicineName:
+          type: string
+        company:
+          type: string
+        category:
+          type: string
+        quantity:
+          type: number
+        mrp:
+          type: number
+        expiryDate:
+          type: string
+        status:
+          type: string
+        daysToExpiry:
+          type: integer
+
+    ExpiryReportItem:
+      type: object
+      required: [batchId, batchNo, medicineId, medicineName, quantity, expiryDate, daysLeft, status]
+      properties:
+        batchId:
+          type: integer
+        batchNo:
+          type: string
+        medicineId:
+          type: integer
+        medicineName:
+          type: string
+        quantity:
+          type: number
+        expiryDate:
+          type: string
+        daysLeft:
+          type: integer
+        status:
+          type: string
+
+    OpdReportItem:
+      type: object
+      required: [billId, opdNo, date, patientName, age, sex, department, itemCount]
+      properties:
+        billId:
+          type: integer
+        opdNo:
+          type: string
+        date:
+          type: string
+        patientName:
+          type: string
+        age:
+          type: integer
+        sex:
+          type: string
+        department:
+          type: string
+        itemCount:
+          type: integer
+
+    DashboardStats:
+      type: object
+      required: [totalMedicines, totalBatches, todayOpds, expiringIn30Days, totalBillsToday, lowStockCount]
+      properties:
+        totalMedicines:
+          type: integer
+        totalBatches:
+          type: integer
+        todayOpds:
+          type: integer
+        expiringIn30Days:
+          type: integer
+        totalBillsToday:
+          type: integer
+        lowStockCount:
+          type: integer
