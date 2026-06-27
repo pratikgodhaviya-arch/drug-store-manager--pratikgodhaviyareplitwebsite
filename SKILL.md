@@ -1,667 +1,544 @@
 ---
-name: travel-assistant
-description: Plan trips, build itineraries, find flights and hotels, and estimate travel budgets.
+name: website-cloning
+description: Clone any website as a pixel-perfect React + Vite app using Playwright extraction.
 ---
 
-# Travel Assistant
+# Clone Website — Pixel-Perfect Methodology
 
-Build comprehensive travel planners tailored to the user's needs. This skill ensures the agent gathers all necessary information before building, chooses the right output format, and includes essential features from the start. It also covers practical travel knowledge — flights, entry requirements, pacing, and budgeting.
+Reverse-engineer and rebuild a target website as an exact replica React + Vite clone. Every font, color, icon, image, section, background, transition, and interaction must match the original. Zero guessing, zero placeholders.
 
-## When to Use
+## Cardinal Rules
 
-- Itinerary building, flight/accommodation strategy, budget estimation
-- "What do I need to enter [country]?" — visa/vaccine/ETIAS checks
+1. **Raw HTML is the source of truth.** Before building ANY section, read the corresponding portion of `raw.html`. Never build from memory, screenshots alone, or guessed structure.
+2. **One component per visual pattern.** Never reuse a component designed for one layout (e.g., product cards with prices) for a structurally different layout (e.g., category cards with just names). If two sections look different, they get different components or distinct CSS classes.
 
-- Building interactive trip planning web apps
+3. **All assets downloaded before building starts.** Every image, font, SVG, and video must be local in `public/` before any component code is written. No mid-build downloads.
+4. **Build all sections, then verify the full page.** Building and screenshotting section-by-section is too slow. Build all components from raw HTML, assemble in App.tsx, then take a full-page screenshot and fix any discrepancies. This is 3-5x faster than per-section verification loops.
 
-## When NOT to Use
+5. **No fabricated content.** Every heading, subtitle, button label, badge, price, and link must come from the source HTML. Never invent text that doesn't exist on the original page.
+6. **Replace the scaffolded CSS entirely.** The `createArtifact`scaffold includes Tailwind/shadcn boilerplate. Replace`index.css` completely with plain CSS — a Google Font import, CSS reset, CSS variables for design tokens, and nothing else. Clone pages don't use component libraries.
 
-- Booking (can't transact); travel insurance (insurance-optimizer)
+## Anti-Patterns (Common Mistakes to Avoid)
 
-## Step 1: Ask Output Format First
+| Mistake | Correct Approach |
 
-Before building anything, ask the user what format they want:
+|---------|-----------------|
 
-- **Interactive website** — Best for browsing, exploring options, and sharing with travel companions. Can include maps, filters, and selection tools.
-- **PDF report** — Best for offline use, printing, and taking on the trip. Clean, formatted document.
+| Outlined/bordered buttons when original uses filled/solid | Check `raw.html`for button classes and extract`background-color`, not`border` |
 
-- **Excel/spreadsheet** — Best for budget-focused planning, collaborative editing, and people who prefer tabular data.
-- **Combination** — e.g., a website with PDF export (most common for serious trip planning).
+| Center-aligned text when original is left-aligned | Extract `text-align` from computed styles |
 
-## Step 2: Gather Trip Details
+| Adding badges/labels that don't exist in original | Only add elements that exist in `raw.html` |
 
-Collect these essentials before generating any content:
+| Skipping sections or changing their order | Follow the section inventory checklist exactly |
 
-- **Where are you traveling from?** (origin city/airport — required for flight search)
-- **Dates and duration** — When and how long (or flexible?)
+| Using placeholder images | Download all images in Phase 1 before building |
 
-- **Destinations / regions** — Specific cities, or open to suggestions?
-- **Group size and composition** — Number of adults, children, babies, elderly. This directly affects activity recommendations, restaurant choices, and accessibility needs (stroller-friendly, wheelchair access, etc.)
+| Reusing `ProductCard` for category grids | Each visually distinct card type gets its own component |
 
-- **Travel style** — Budget, mid-range, luxury, or mixed
-- **Priorities** — Food-focused, adventure, culture, relaxation, nightlife, nature, family fun
+| Guessing font sizes, colors, spacing | Extract exact computed values; never approximate |
 
-- **Must-dos and must-avoids** — Any specific places, activities, or experiences they want or want to skip
-- **Pace preference** — Packed schedule vs. slow and relaxed
+| Building from screenshot interpretation alone | Always cross-reference `raw.html` for structure and content |
 
-- **Dietary needs** — Allergies, vegetarian, etc. (affects restaurant recommendations)
+| Using an SVG `<text>`element for the logo | Extract the real SVG logo paths from`raw.html` |
 
-Do NOT search for flights without knowing the origin city — you will get it wrong.
+| Running per-section screenshot QA loops | Build all sections, then do one full-page verify pass |
 
-## Step 3: Content Depth
+| Keeping Tailwind/shadcn/Radix in a clone | Replace index.css with plain CSS; remove unused deps |
 
-Ask how detailed they want the plan:
+| Translating/anglicizing text from a non-English page | Clone must use the EXACT language shown on the target page |
 
-- **High-level outline** — Day-by-day overview with main activities
-- **Detailed recommendations** — Specific restaurants, activities, alternatives, prices, links, and booking info
+| Guessing the announcement bar color | Extract computed `background-color` from the banner element |
 
-- **Full concierge** — Everything above plus rain plans, backup options, and curated picks
+| Centering the logo when it's left-aligned | Take a header screenshot and compare logo position |
 
-## Entry Requirements — Check Before Anything Else
+| Omitting the account/rewards bar text | Extract ALL header elements including loyalty/rewards UI |
 
-Getting this wrong ends the trip at the airport. webSearch every time — rules change.
+## Legitimate Use Policy
 
-| Check | Source | Notes |
+Before cloning, confirm the user's intent is legitimate. Ask:
 
-|-------|--------|-------|
+1. "Is this your own website or your client's website?"
+2. "What is this clone for?"
 
-| Visa requirements | `travel.state.gov`(US citizens) or`[passport country] [destination] visa requirements` | |
+Acceptable: rebuilding your own site, design reference/learning, staging copy, platform migration.
 
-| Schengen 90/180 (Europe) | `ec.europa.eu`calculator or`schengenvisainfo.com/visa-calculator` | 90 days in any rolling 180-day window. Does NOT reset on exit. Count days not months. Entry + exit days both count as full days. Schengen ≠ EU (UK, Ireland out; Switzerland, Norway in) |
+**Refuse** if: impersonation, phishing, traffic theft, trademark infringement, or deception.
 
-| ETIAS (Europe) | `etias.com` | Pre-authorization now required even for visa-free travelers |
+For non-owned sites (design inspiration), remind the user to replace logos, brand names, trademarks, product data, and contact info with their own.
 
-| Passport validity | — | Many countries require 6 months validity beyond your departure date. Check blank pages too (some need 2+) |
+## Prerequisites
 
-| Vaccines | `cdc.gov/travel` | Yellow fever is mandatory (with certificate) for some countries if arriving from an endemic zone |
+```bash
 
-| Onward ticket proof | — | Some countries (Thailand, Philippines, Indonesia, Costa Rica, Peru) won't let you board without proof you're leaving |
+pip install playwright
 
-| Safety advisories | `travel.state.gov/content/travel/en/traveladvisories` | |
+CHROMIUM_PATH=$(find /nix/store -maxdepth 4 -name "chromium" -type f 2>/dev/null | head -1)
 
-## Itinerary Pacing — The \#1 Mistake Is Overplanning
+echo "Chromium at: $CHROMIUM_PATH"
 
-### Hard limits
+```
 
-- **Max 1 anchor activity per half-day.** One museum in the morning, one neighborhood in the afternoon. Hour-by-hour schedules fall apart by day 2.
-- **Transit tax:** every change of location costs 30-60 min more than Google Maps says (finding the entrance, ticketing, getting lost once). Budget it.
+### Critical Playwright settings
 
-- **Day 1 after a long-haul flight is dead.** Plan a walk and an early dinner, nothing with a timed entry.
-- **3-night minimum per city** for multi-city trips. 2 nights = 1 real day. Fewer cities, done well, beats a checklist.
+- Always use `--no-sandbox` args
+- Use `wait_until="domcontentloaded"`(not`"networkidle"`)
 
-- **One unplanned afternoon per 3 days.** The best travel moments are unscheduled.
-- **Cluster by geography** — plot everything on a map first, then group by neighborhood. Never cross the city twice in a day.
+- Add `page.wait_for_timeout(5000)` after navigation
+- Set `timeout=60000`on all`page.goto()` calls
 
-#### Known closure patterns
+---
 
-- Europe: many museums closed Mondays (Louvre, Prado) or Tuesdays (Italy). Always verify.
-- Japan: many restaurants/shops closed one weekday (often Mon or Wed). Golden Week (late Apr-early May) = everything packed.
+## Phase 1: Reconnaissance & Extraction
 
-- Middle East: Friday is the weekend day; expect closures.
-- Siesta countries (Spain, Greece, parts of Italy): 2-5pm dead zone outside tourist cores.
+All extraction happens before any building. See `extraction.md` for complete Python scripts.
 
-## Step 4: Build with These Standards
+### 1.1 Save Raw HTML (THE SOURCE OF TRUTH)
 
-### Flights
+```python
 
-Search for flights using `webSearch`with queries like`"Google Flights [origin] to [destination] [dates]"`,`"Skyscanner [origin] to [destination] [month]"`.
+raw_html = page.content()
 
-Present options with **direct links** to booking/search pages:
+with open(f"{OUT_DIR}/raw.html", "w", encoding="utf-8") as f:
+
+f.write(raw_html)
+
+```
+
+This file is the authoritative reference for ALL section structure, content, class names, element ordering, and text content. Computed styles supplement it but never replace it.
+
+### 1.2 Language & Locale Detection (CRITICAL)
+
+If the target URL contains a locale path (e.g., `/es-do`,`/fr`,`/de`,`/ja`), the clone MUST be in that language. However, server-side rendering may return English even for locale URLs — the localization often happens via client-side JavaScript after page load.
+
+#### Detection steps
+
+1. After `page.wait_for_timeout(8000)` (extra wait for JS locale loading), extract all visible text from key areas:
+
+```python
+
+locale_info = page.evaluate("""
+
+() => ({
+
+bannerText: document.querySelector('[class*="banner"], [class*="announcement"]')?.innerText?.trim(),
+
+navLinks: [...document.querySelectorAll('nav a, .main-nav a')].map(a => a.innerText.trim()).filter(t => t).slice(0, 8),
+
+loyaltyText: document.querySelector('[class*="loyalty"], [class*="rewards"]')?.innerText?.trim(),
+
+headerText: document.querySelector('header')?.innerText?.trim()?.slice(0, 500),
+
+htmlLang: document.documentElement.lang,
+
+url: window.location.href
+
+})
+
+""")
+
+```
+
+1. If the URL locale doesn't match the extracted text language, the page probably needs more time for JS to run, or the locale is cookie-based.
+2. **When in doubt, use the language implied by the URL locale.** If `/es-do` shows English text in the raw HTML, translate all user-facing text to Spanish when building. The URL locale is the user's intent.
+
+**Brand terms stay in the original language.** Product names (e.g., "ALO Runner"), color names (e.g., "SUNSHINE"), brand names (e.g., "ALO Wellness Club") should NOT be translated — the real site keeps these in English even on localized pages.
+
+### 1.3 Screenshots (Desktop only for initial build)
+
+Take a full-page screenshot at 1440px. This becomes the primary visual reference. Tablet and mobile screenshots are only needed if the user specifically requests responsive behavior.
+
+**Take a separate header-only screenshot** at this stage — crop to just the top 150px. This will be your reference for logo placement, nav layout, banner color, and account/rewards UI. Header issues are the most common mistakes.
+
+### 1.4 Section Inventory
+
+Parse the raw HTML to produce a complete ordered checklist. For each section, record:
+
+- Section index and DOM selector (tag, id, classes)
+- Exact heading text and subheading text
+
+- Button labels
+- Image count
+
+- Background color (if non-transparent)
+
+Save as `clone-data/inventory.json`. This becomes the build checklist.
+
+### 1.5 Design Tokens
+
+Extract CSS custom properties, body font-family, heading font-family, primary colors. Save to `clone-data/tokens.json`.
+
+### 1.6 Font Handling
+
+#### Priority order
+
+1. **Download actual font files** — Check `@font-face`rules for`.woff2`/`.woff`URLs. Download to`public/fonts/`and declare`@font-face`in`index.css`.
+2. **Use Google Fonts if available** — If the site uses Google Fonts, add the `@import`or`<link>` tag.
+
+3. **Map to closest equivalent** — Only as a last resort:
+
+| Proprietary Font | Google Fonts Equivalent |
+
+|-----------------|----------------------|
+
+| Proxima Nova | DM Sans |
+
+| Geograph | DM Sans |
+
+| Self Modern | DM Serif Text |
+
+| Graphik | Inter |
+
+| Circular | DM Sans |
+
+| GT Walsheim | Plus Jakarta Sans |
+
+| Tiempos | Playfair Display |
+
+| Apercu | Source Sans Pro |
+
+| Founders Grotesk | Space Grotesk |
+
+| National | DM Sans |
+
+| Futura | Jost |
+
+| Avenir | Nunito Sans |
+
+| Gotham | Montserrat |
+
+| Brandon Grotesque | Raleway |
+
+### 1.7 SVG Logo Extraction (CRITICAL)
+
+The site's logo is almost always an inline SVG in the `raw.html`, NOT just text. Search for it:
+
+```bash
+
+# Search raw HTML for SVG near logo references
+
+python3 -c "
+
+with open('clone-data/raw.html') as f:
+
+html = f.read()
+
+# Search around 'logo' class references
+
+import re
+
+for m in re.finditer(r'logo', html[:15000], re.IGNORECASE):
+
+idx = m.start()
+
+# Look for SVG nearby
+
+svg_start = html.find('<svg', max(0, idx-200))
+
+if svg_start != -1 and svg_start < idx + 500:
+
+svg_end = html.find('</svg>', svg_start) + 6
+
+print(html[svg_start:svg_end])
+
+break
+
+"
+
+```
+
+**Never use an SVG `<text>`element as a logo substitute.** Extract the real SVG`<path>` elements from the source HTML. The logo is the most recognizable element on the page — getting it wrong immediately signals "fake."
+
+### 1.8 Asset Download (ALL assets, ALL at once)
+
+Download every image, video, SVG, background image, and font file before building starts. See `extraction.md` for the complete download script.
+
+**CDN URL upscaling** (increase resolution before downloading):
+
+- **Shopify `_small`suffix**:`_small.jpg`→`_1200x.jpg` (very common pattern)
+- **Shopify query params**: `?width=X`→`?width=1200`
+
+- **Sanity**: `?w=X`→`?w=1200`
+- **Cloudinary**: `w_X`→`w_1200`
+
+- **Contentful**: `?w=X`→`?w=1200`
+
+**Verification:** After downloading, verify every file exists and is >100 bytes. The download script includes automatic retry with fallback User-Agent strings.
+
+### 1.9 Header Deep Extraction (CRITICAL)
+
+The header is the most error-prone section. Extract detailed information beyond the basic inventory:
+
+```python
+
+header_info = page.evaluate("""
+
+() => {
+
+const header = document.querySelector('header');
+
+if (!header) return null;
+
+// Banner/announcement bar
+
+const banner = document.querySelector('[class*="banner"], [class*="announcement"], [class*="uni-banner"]');
+
+const bannerBg = banner ? getComputedStyle(banner.querySelector('[class*="col"], div') || banner).backgroundColor : null;
+
+// Logo position
+
+const logo = header.querySelector('svg, [class*="logo"] img, [class*="logo"] svg');
+
+const logoRect = logo?.getBoundingClientRect();
+
+const headerRect = header.getBoundingClientRect();
+
+// Nav links
+
+const navLinks = [...header.querySelectorAll('nav a, [class*="nav"] a')].map(a => a.innerText.trim()).filter(t => t && t.length < 30);
+
+// Right-side elements (account, rewards, search, cart, wishlist)
+
+const rightElements = [...header.querySelectorAll('[class*="loyalty"], [class*="rewards"], [class*="account"], [class*="cart"], [class*="wishlist"]')];
+
+return {
+
+bannerText: banner?.innerText?.trim(),
+
+bannerBgColor: bannerBg,
+
+bannerTextColor: banner ? getComputedStyle(banner).color : null,
+
+logoPosition: logoRect ? (logoRect.left < headerRect.width / 3 ? 'left' : logoRect.left < headerRect.width * 2/3 ? 'center' : 'right') : 'unknown',
+
+navLinks: navLinks.slice(0, 10),
+
+rightSideText: rightElements.map(el => el.innerText?.trim()).filter(t => t),
+
+rightSideHTML: rightElements.map(el => el.innerHTML?.slice(0, 300)),
+
+};
+
+}
+
+""")
+
+```
+
+This prevents the three most common header mistakes: wrong banner color, wrong logo position, missing account/rewards text.
+
+### 1.10 Footer Link Extraction
+
+Extract all footer links separately — they're needed for the footer component:
+
+```python
+
+footer_data = page.evaluate("""
+
+() => {
+
+const footer = document.querySelector('footer');
+
+if (!footer) return null;
+
+return {
+
+text: footer.innerText,
+
+bgColor: getComputedStyle(footer).backgroundColor,
+
+links: [...footer.querySelectorAll('a')].map(a => ({
+
+text: a.innerText.trim(), href: a.getAttribute('href')
+
+})).filter(l => l.text)
+
+};
+
+}
+
+""")
+
+```
+
+---
+
+## Phase 2: Foundation Build
+
+Sequential — do this yourself, not delegated.
+
+1. **Create artifact** via `createArtifact()`with type`react-vite`
+2. **Replace `index.css` entirely** — Remove ALL Tailwind/shadcn boilerplate. Write plain CSS:
+
+- Google Fonts `@import`(or`@font-face` for self-hosted)
+- Universal reset (`*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }`)
+
+- CSS variables for design tokens (font families, colors)
+- Basic body styles (font-family, color, background, antialiasing)
+
+- Reset styles for `a`,`button`,`img`,`ul/ol`
+
+1. **Replace `App.tsx`** — Remove all router/query/toast boilerplate. A clone is a single static page.
+2. **Organize assets** in `public/images/`
+
+---
+
+## Phase 3: Build All Sections
+
+Build all components from the section inventory, referencing `raw.html` for exact content. Use inline styles or CSS modules — not Tailwind.
+
+### For EACH section in the inventory
+
+**Step 1: Read the raw HTML** for that section's exact structure, text, and element hierarchy.
+
+**Step 2: Build the component** using:
+
+- Exact text content from raw HTML (copy-paste headings, button labels)
+- Local image paths from `public/images/`
+
+- Real SVG paths for logos/icons extracted from raw HTML
+- Inline styles for layout (position, display, flex, grid, padding, colors, fonts)
+
+- Hover interactions via `onMouseEnter`/`onMouseLeave` inline handlers
+- For carousels: `useRef`+`scrollBy`with`overflow-x: auto; scrollbar-width: none`
+
+**Step 3: Use `import.meta.env.BASE_URL`prefix** for all image`src` attributes so they resolve correctly under the artifact's preview path.
+
+### Build tips
+
+- **Build ALL sections before verifying.** Don't stop to screenshot after each one.
+- **Use inline styles** — Simpler than CSS files for clones, and avoids naming/scoping issues.
+
+- **Reusable components are okay when the visual pattern is truly identical** (e.g., two hero banners that differ only in image/button text can share a `HeroBanner` component with props).
+- **`href="#"` is fine** — For a visual clone, real link targets are a nice-to-have, not a requirement.
+
+- **Remove unused scaffolded dependencies** — The `package.json`from`createArtifact` includes 40+ shadcn/Radix packages. These are dead weight for a clone.
+
+---
+
+## Phase 4: Page Assembly & Verification
+
+1. Import all components into `App.tsx` in exact DOM order from the inventory
+2. Start the dev server and take a full-page screenshot at 1280px
+
+3. Compare against the original screenshot from Phase 1
+4. Fix discrepancies section by section
+
+5. Run e2e test to verify all sections render (use `runTest()`)
+
+### Verification checklist
+
+- [ ] All sections present in correct order
+- [ ] Logo is the real SVG (not text substitute)
+
+- [ ] Logo position matches (left/center/right)
+- [ ] All images load (no broken images in console)
+
+- [ ] Heading text matches exactly
+- [ ] All text is in the correct language (match URL locale)
+
+- [ ] Button styles match (filled vs outlined, correct colors)
+- [ ] Background colors match for sections with colored backgrounds
+
+- [ ] Announcement bar has correct background color AND text
+- [ ] Account/rewards/loyalty text is present in header (if original has it)
+
+- [ ] Carousels scroll properly
+- [ ] Hover states work on interactive elements
+
+- [ ] Footer has correct columns and content
+
+---
+
+## Component Specification Format
+
+For complex sections dispatched to subagents, write specs at `docs/research/components/<name>.md`:
+
+```markdown
+
+# <ComponentName> Specification
+
+## Overview
+
+- Target file: `src/components/<ComponentName>.tsx`
+- Interaction model: <static | click | scroll | time>
+
+## DOM Structure (from raw.html)
+
+<Exact element hierarchy with tag names, classes, nesting>
+
+## Computed Styles (exact values)
+
+### Container
+
+- display: flex; flex-direction: row; gap: 24px; padding: 60px 80px;
+
+### Heading
+
+- font-size: 48px; font-weight: 400; color: \#230d0d;
+
+### Button
+
+- background-color: \#f195a7; border-radius: 999px; padding: 12px 32px;
+
+## Text Content (verbatim from raw.html)
+
+<Every heading, paragraph, button label — copy-pasted exactly>
+
+## Assets (local paths)
+
+- /images/products/charm-1.webp
+
+## States & Behaviors
+
+### Hover on card
+
+- transform: none → scale(1.02)
+- transition: transform 0.3s ease
+
+```
+
+---
+
+## Quick Reference: Full Workflow
 
 ```text
 
-**Option 1: [Airline] — $XXX roundtrip**
+1. pip install playwright; find Chromium path
+2. Navigate to target URL with Playwright
 
-- Outbound: [date], [time] [origin] → [time] [dest] (Xh Xm, nonstop/1 stop)
-- Return: [date], [time] [dest] → [time] [origin] (Xh Xm, nonstop/1 stop)
+3. Save raw.html (page.content()) — THIS IS THE SOURCE OF TRUTH
+4. Detect locale/language from URL path (e.g., /es-do = Spanish)
 
-- [Google Flights link](URL) | [Book direct with airline](URL)
+5. Take full-page desktop screenshot + header-only screenshot (top 150px)
+6. Build section inventory from raw.html → clone-data/inventory.json
 
-**Option 2: [Airline] — $XXX roundtrip**
+7. Extract design tokens → clone-data/tokens.json
+8. Extract SVG logo from raw.html (search for <svg near 'logo' classes)
 
-...
+9. Extract header details: banner color, logo position, nav links, rewards/loyalty text
+10. Extract fonts (download .woff2 files or map to Google Fonts)
 
-```
+11. Download ALL images/videos/SVGs to public/images/ (batch with retry)
+12. Extract footer links → clone-data/footer.json
 
-Include at least 3 options when possible: cheapest, best schedule, best airline. Note open-jaw options if doing a multi-city trip.
+13. createArtifact("react-vite", ...)
+14. Replace index.css (plain CSS reset + design tokens — NO Tailwind/shadcn)
 
-#### Flight search tools — use multiple, they surface different fares
+15. Replace App.tsx (remove router/query boilerplate — single page)
+16. Build ALL section components (referencing raw.html, using correct language)
 
-| Tool | What it's best at |
+17. Assemble page in App.tsx (exact DOM order from inventory)
+18. Start dev server, take full-page screenshot, compare vs original
 
-|------|-------------------|
+19. Fix discrepancies (check header first — most common mistake area)
+20. Run e2e test to verify all sections render
 
-| Google Flights | Speed; calendar price grid; search up to 7 origin + 7 destination airports at once; price-history graph shows if "now" is cheap |
-
-| Skyscanner | "Everywhere" destination (cheapest places from your airport, sorted by price); "Whole month" date view; surfaces budget carriers Google misses |
-
-| Skiplagged | Hidden-city fares — flight A→C with layover at B is cheaper than A→B, so you get off at B. Savings up to 60%. **Constraints:** carry-on only (checked bags go to C), one-way only (skipping a leg cancels the rest), don't do it repeatedly on the same airline (they ban accounts) |
-
-| Going.com / Secret Flying | Error fares, mistake prices — time-sensitive |
-
-##### Booking rules
-
-- Find the fare on an aggregator → **book direct with the airline.** OTAs (Expedia etc.) are useless when flights get cancelled — airline agents will say "call Expedia"
-- Domestic sweet spot: 1-3 months out. International: 2-6 months. Last-minute is almost always worse except on empty routes
-
-- Tuesday/Wednesday/Saturday departures are typically cheapest
-- Open-jaw (fly into city A, out of city B) via multi-city search — often cheaper than round-trip + ground transport
-
-### Hotels / Accommodations
-
-Search using `webSearch`for hotels in the destination area with queries like`"best hotels [neighborhood] [city] [budget level]"`,`"[city] hotels [dates] site:booking.com"`,`"[city] airbnb [neighborhood]"`.
-
-Present options with **direct links**:
-
-```text
-
-**[Hotel Name]** — $XXX/night | [neighborhood] | [rating] stars
-
-- [Key feature 1], [key feature 2] (e.g., rooftop pool, walkable to old town, free breakfast)
-- [Booking.com link](URL) | [Hotel website](URL)
-
-**[Hotel/Airbnb Name]** — $XXX/night | [neighborhood] | [rating]
-
-...
+21. Present artifact
 
 ```
 
-Include 3-5 options spanning the user's budget range. Note the neighborhood and why it's a good base. For multi-city trips, list accommodations per city.
+## Reference Files
 
-| Platform | Best for |
-
-|----------|----------|
-
-| Booking.com | Widest hotel inventory, free cancellation options, price match |
-
-| Airbnb | Apartments, longer stays, groups, kitchens |
-
-| Hostelworld | Budget/social travelers |
-
-| Hotel direct sites | Loyalty perks, best-rate guarantees |
-
-### Day-by-Day Itinerary
-
-Structure each day with anchor activities and restaurant recommendations with links:
-
-```text
-
-## Day X — [Neighborhood/Theme]
-
-**Anchor (AM):** [Activity] — book ahead? y/n — ~$XX — nearest metro: [station]
-
-**Lunch:** [Restaurant name](URL) — [cuisine, 1-line description] — ~$XX/person
-
-**Anchor (PM):** [Activity]
-
-**Dinner:** [Restaurant name](URL) — [cuisine, 1-line description] — ~$XX/person
-
-**Alt dinner:** [Restaurant name](URL) — [backup option]
-
-**Transit:** [A→B method, ~time, ~cost]
-
-**If it rains / you're tired:** [one swap]
-
-**Day est:** $XX
-
-```
-
-For restaurant links, search with `webSearch`for`"best [cuisine] restaurant [neighborhood] [city]"`or`"[city] [neighborhood] restaurants site:google.com/maps"`. Link to Google Maps, Yelp, or the restaurant's website.
-
-### Always Include from the Start
-
-1. **Links for every venue** — Every restaurant, activity, and accommodation must have:
-
-- A Google Maps link (`mapLink`)
-- A website URL (`websiteLink`) — use the venue's official site when possible
-
-- These should be in the data model from day one, not added later
-
-1. **PDF/Excel export** — If building a website, always include export functionality. Users will want to take their itinerary offline while traveling. Use `jspdf` for PDF generation on the client side.
-2. **Booking and availability context** — The app should connect to travel platforms for live data where possible, and fall back to deep links when direct integration isn't available:
-
-#### Target platforms and their capabilities
-
-- **Accommodations**: Booking.com, Airbnb, Expedia, Hotels.com — search availability by dates/location/group size, show prices, ratings, reviews, photos, amenities, cancellation policies
-- **Restaurants**: OpenTable, TheFork, Resy — search availability by date/time/party size, show ratings, reviews, cuisine type, price tier, reservation slots
-
-- **Activities/Experiences**: GetYourGuide, Viator, Fever, Klook — search by destination/dates, show availability, prices, ratings, reviews, duration, cancellation policy
-- **Transportation**: Trainline, Rome2Rio, FlixBus, local transit APIs — search routes, schedules, prices, duration between destinations
-
-- **Car Rental**: Rentalcars.com, AutoEurope — search by pickup/dropoff location and dates, show vehicle options, prices, insurance
-
-##### Integration approach (in priority order)
-
-1. **Replit integrations** — Check if a Replit integration exists for any of these platforms. If so, use it for direct API access (availability search, reviews, pricing). This is the preferred method.
-2. **Direct APIs** — If no Replit integration exists but the platform offers a public or partner API (e.g., Booking.com Affiliate API, GetYourGuide Partner API), use it with appropriate API keys stored as secrets.
-
-3. **Web search enrichment** — Use web search to find current reviews, ratings, prices, and availability for venues. Parse and display relevant data.
-4. **Deep links as fallback** — When no API access is available, generate deep links that pre-fill search parameters on the platform:
-
-- Booking.com: `https://www.booking.com/searchresults.html?ss={destination}&checkin={date}&checkout={date}&group_adults={n}&group_children={n}`
-- Airbnb: `https://www.airbnb.com/s/{destination}/homes?checkin={date}&checkout={date}&adults={n}&children={n}&infants={n}`
-
-- OpenTable: `https://www.opentable.com/s?term={restaurant}&covers={n}&dateTime={datetime}`
-- GetYourGuide: `https://www.getyourguide.com/s/?q={activity}&date_from={date}&date_to={date}`
-
-- Expedia: `https://www.expedia.com/Hotel-Search?destination={destination}&startDate={date}&endDate={date}&rooms=1&adults={n}`
-
-###### Data to surface from these platforms when available
-
-- Availability status (available / sold out / limited)
-- Price range and specific pricing
-
-- User ratings and review count
-- Photos
-
-- Cancellation/refund policy
-- Key amenities or highlights
-
-- Booking confirmation status
-
-**Important:** Always check for new Replit integrations before falling back to deep links. The integration landscape evolves — what isn't available today may be available tomorrow.
-
-1. **Persistent state** — Selection state (which items the user picks) should survive page refresh. Use localStorage at minimum, or a lightweight backend for sharing.
-2. **Mobile-first design** — Trip planners are most useful on phones while traveling. Design mobile-first with responsive breakpoints. Consider PWA features for offline access.
-
-3. **Collaborative features** — For group trips, consider:
-
-- Shareable links
-- Voting/favoriting on options
-
-- Comments on activities
-- At minimum, make the plan easy to share (PDF export, copy link)
-
-### Web App — Map + Itinerary
-
-**Always build a web app** that combines two views the user can switch between:
-
-1. **Map view** — all locations plotted on an interactive map with color-coded markers by type (airports, hotels, activities, restaurants). Each marker has a popup with name, time, and links. Connect same-day stops with route lines so the user can see the flow.
-2. **Itinerary view** — a beautiful, card-based day-by-day layout. Each day is a card with the day number, neighborhood/theme, and a timeline of activities, meals, and transit. Include photos or icons for each stop, estimated costs, and direct links to book or learn more.
-
-Use the **Nominatim API** (OpenStreetMap) for geocoding addresses to lat/lng — no API key required.
-
-The user should be able to toggle between map and itinerary views. Clicking a day in the itinerary should highlight that day's markers on the map.
-
-### AI-Powered Recommendations
-
-Use AI integrations to generate smarter, personalized content rather than relying solely on hardcoded data:
-
-- **Destination research** — Use an AI model to research destinations based on the user's preferences (travel style, group composition, interests) and generate tailored restaurant, activity, and accommodation suggestions.
-- **Seasonality awareness** — Factor in the time of year when recommending activities. Suggest outdoor markets and harvest festivals in fall, ski resorts in winter, beaches and hiking in summer, cherry blossoms in spring. Flag activities that may be closed or less enjoyable in the chosen season.
-
-- **Personalization** — Adjust recommendations based on group composition. A trip with babies should emphasize stroller-friendly paths, early dinner reservations, and nap-friendly schedules. A trip with adventurous adults should prioritize hikes, wine tours, and late-night dining.
-- **Local events** — Research festivals, concerts, exhibitions, and seasonal markets happening during the travel dates and suggest them as bonus activities.
-
-### Real-Time Data Integration
-
-Where possible, enrich the planner with live information:
-
-- **Weather forecasts** — Pull weather data for the travel dates and destination. Show expected conditions on each day card. Use this to inform rain plan recommendations.
-- **Exchange rates** — For international trips, show current exchange rates and convert budget estimates to the traveler's home currency.
-
-- **Event calendars** — Check for local holidays, festivals, and closures that affect the itinerary.
-- **Venue hours and closures** — Verify opening hours and seasonal closures. Flag restaurants closed on specific days (e.g., many Italian restaurants close Mondays). Alert if a suggested venue is likely to be closed on the planned visit day.
-
-- **Implementation** — Use web search or external APIs to fetch this data. Cache results to avoid repeated lookups. Display weather/events as supplementary info on day cards, not as blocking requirements.
-
-### Transportation Planning
-
-Include travel logistics between stops:
-
-- **Driving/transit times** — Show estimated travel time between each day's activities. This helps users judge whether a day plan is realistic. Use Google Maps distance estimates or similar.
-- **Optimal routing** — If a day has multiple stops, suggest the best order to minimize driving. Group nearby activities together.
-
-- **Transfer days** — For multi-region trips, explicitly plan transfer days with:
-- Departure and arrival times
-
-- Recommended routes (scenic vs. fastest)
-- Luggage logistics (hotel checkout times, car rental pickups/dropoffs)
-
-- Suggested stops along the way (rest stops, scenic viewpoints, lunch spots)
-- **Transport modes** — Note whether each leg is best done by car, train, bus, ferry, cable car, or walking. Include ticket booking links where applicable.
-
-- **Data model** — Add transport-related fields to the day itinerary:
-
-```typescript
-
-interface TransportLeg {
-
-from: string;
-
-to: string;
-
-mode: 'car' | 'train' | 'bus' | 'ferry' | 'cable-car' | 'walking' | 'flight';
-
-durationMinutes: number;
-
-distance?: string;
-
-notes?: string;
-
-bookingLink?: string;
-
-}
-
-interface DayItinerary {
-
-// ...existing fields...
-
-transport?: TransportLeg[];
-
-}
-
-```
-
-### Packing List Generator
-
-Based on trip parameters, generate a suggested packing list:
-
-- **Weather-based** — Pull expected weather for the destinations and dates. Suggest layers for variable weather, rain gear if rain is likely, sun protection for warm destinations.
-- **Activity-based** — Add items based on planned activities (hiking boots for mountain trails, swimsuit for lake/beach, smart casual for fine dining, comfortable shoes for city walking).
-
-- **Baby/child-specific** — If traveling with babies or young children, suggest: portable high chair, stroller rain cover, baby carrier for trails, snacks, entertainment for transit, travel crib if not provided by accommodation.
-- **Destination-specific** — Note cultural requirements (modest dress for religious sites, specific adapter types for power outlets, local SIM card recommendations).
-
-- **Duration-based** — Scale quantities to trip length. Suggest laundry considerations for trips over a week.
-- **Categorize the list** — Group items by: Clothing, Toiletries, Electronics, Documents, Baby/Kids, Activity Gear, Miscellaneous.
-
-### Cost Estimation and Budget Tracking
-
-Go beyond static price estimates:
-
-- **Currency conversion** — For international trips, detect the traveler's home currency and show prices in both local and home currency. Use current exchange rates.
-- **Dynamic pricing** — Where possible, link to actual pricing sources rather than static estimates. Note that prices vary by season and should be verified.
-
-- **Budget categories** — Break costs down by: Accommodation, Dining, Activities, Transportation, Shopping/Souvenirs, Miscellaneous.
-- **Daily budget view** — Show estimated spend per day alongside the itinerary, so users can see which days are expensive and where to cut back.
-
-- **Running total** — Show cumulative spend as the user assigns restaurants and activities to days, so they can track against their overall budget.
-- **Group cost splitting** — For group trips, show per-person costs alongside total costs. Account for different pricing (e.g., children free, adult tickets).
-
-#### Budget estimation reference (per person)
-
-| Category | Budget | Mid | High | Notes |
-
-|----------|--------|-----|------|-------|
-
-| Sleep /night | $25-50 | $80-180 | $250+ | Hostels/guesthouses → 3-star → boutique |
-
-| Food /day | $15-30 | $40-80 | $120+ | Street + one sit-down → restaurants → tasting menus |
-
-| Local transit /day | $5-15 | $15-30 | $50+ | Metro pass → occasional taxi → car+driver |
-
-| Activities /day | $0-20 | $30-60 | $100+ | Free walking tours → paid entries → private guides |
-
-Southeast Asia / Central America / Eastern Europe: use the low end. Western Europe / Japan / Australia: mid-to-high. Switzerland / Norway / Iceland: add 30% to whatever you estimated.
-
-**Always add:** intercity transport (trains/flights between cities — often the hidden budget killer), travel insurance (~4-8% of trip cost), SIM/eSIM (~$20-40), visa fees, 10-15% buffer.
-
-### Budget Summary
-
-| Category | Est. Total |
-
-|----------|-----------|
-
-| Flights | $XXX |
-
-| Accommodation (X nights) | $XXX |
-
-| Food | $XXX |
-
-| Activities/Entries | $XXX |
-
-| Local Transport | $XXX |
-
-| **Trip Total**|**$X,XXX** |
-
-### Trip Templates
-
-Save and reuse trip structures:
-
-- **Save as template** — Allow completed trip plans to be saved as reusable templates. Strip personal details but keep the structure, venue recommendations, and day flow.
-- **Template library** — Maintain a collection of proven itineraries that can serve as starting points. Tag templates by destination, duration, travel style, and group type.
-
-- **Customizable templates** — When loading a template, let users adjust dates, swap venues, and modify the pace while keeping the overall structure.
-- **Implementation** — Store templates as JSON files with the full itinerary structure. Include metadata (destination, duration, style, best season, group type) for search and filtering.
-
-### Multi-Region Trip Logic
-
-Handle trips that span multiple destinations or regions:
-
-- **Region segmentation** — Clearly separate the itinerary into region blocks (e.g., "Lake Garda — Days 1-7" and "Dolomites — Days 8-14"). Use visual badges and color coding to distinguish regions.
-- **Transfer planning** — Automatically identify transfer days between regions. Suggest departure times, scenic routes, and midway lunch stops.
-
-- **Region-specific recommendations** — Tailor restaurant and activity suggestions to each region. Don't suggest a Lake Garda restaurant for a Dolomites day.
-- **Luggage logistics** — Note when hotel changes require packing up. Suggest leaving heavy luggage at a storage point if doing a day trip before checking into the next region's accommodation.
-
-- **Suggested day allocation** — Based on the number of attractions and the pace preference, suggest how many days to allocate to each region. Flag if a region is over-packed or under-utilized.
-
-### Data Architecture
-
-Structure venue data with these fields from the start:
-
-```typescript
-
-interface BookingInfo {
-
-platform: string;
-
-deepLink: string;
-
-rating?: number;
-
-reviewCount?: number;
-
-price?: string;
-
-availability?: 'available' | 'limited' | 'sold-out' | 'unknown';
-
-cancellationPolicy?: string;
-
-lastChecked?: string;
-
-}
-
-interface Restaurant {
-
-id: string;
-
-name: string;
-
-city: string;
-
-region: string;
-
-cuisine: string;
-
-priceRange: string;
-
-description: string;
-
-mustTry: string;
-
-familyFriendly: boolean;
-
-mapLink: string;
-
-websiteLink?: string;
-
-bookingInfo?: BookingInfo[];
-
-michelinStatus?: string;
-
-closedOn?: string[];
-
-suggestedMeal: 'lunch' | 'dinner' | 'either';
-
-suggestedDays?: number[];
-
-}
-
-interface Activity {
-
-id: string;
-
-name: string;
-
-city: string;
-
-region: string;
-
-category: string;
-
-duration: string;
-
-priceRange: string;
-
-description: string;
-
-highlights: string[];
-
-familyFriendly: boolean;
-
-strollerAccessible: boolean;
-
-mapLink: string;
-
-websiteLink?: string;
-
-bookingInfo?: BookingInfo[];
-
-seasonalAvailability?: string[];
-
-suggestedDays?: number[];
-
-}
-
-interface Accommodation {
-
-id: string;
-
-name: string;
-
-region: string;
-
-stars: number;
-
-priceRange: string;
-
-features: string[];
-
-familyFriendly: boolean;
-
-babyFriendly: boolean;
-
-mapLink: string;
-
-websiteLink: string;
-
-bookingInfo?: BookingInfo[];
-
-checkInTime?: string;
-
-checkOutTime?: string;
-
-why: string;
-
-}
-
-```
-
-### Feature Checklist
-
-For a full-featured web-based travel planner, include:
-
-- [ ] Day-by-day itinerary (timeline view)
-- [ ] Board/Kanban view for visual overview
-
-- [ ] Restaurant catalog with filters and "Add to Day" picker
-- [ ] Activity catalog with category filters and "Add to Day" picker
-
-- [ ] Selection system (context/state) for assigning items to days
-- [ ] "Your Picks" section on each day showing assigned restaurants/activities
-
-- [ ] Interactive map with color-coded markers
-- [ ] Accommodation recommendations
-
-- [ ] Budget breakdown with per-day and per-person views
-- [ ] PDF export of full itinerary (including picks, alternatives, rain plans)
-
-- [ ] Map, website, and booking links on every venue card
-- [ ] Dining and activity alternatives per day
-
-- [ ] Rain/bad weather backup plans
-- [ ] Region badges on day cards
-
-- [ ] Transportation time estimates between stops
-- [ ] Packing list generator
-
-- [ ] Weather forecast integration
-- [ ] Currency conversion for international trips
-
-- [ ] Persistent state (localStorage or backend)
-- [ ] Mobile-responsive design
-
-### Design Defaults
-
-For travel planners, warm and inviting palettes work well:
-
-- Use destination-inspired colors (e.g., terracotta/olive/amber for Italy, blue/white for Greece, red/gold for Japan, sage/slate for Scandinavia)
-- Serif headings (Playfair Display, Cormorant) + clean sans-serif body (DM Sans, Inter)
-
-- Subtle animations for expanding sections (Framer Motion)
-- Card-based layouts for restaurants and activities
-
-- Cream/warm backgrounds rather than pure white
-- Region-specific accent colors for multi-destination trips
-
-### PDF Export Implementation
-
-When generating PDFs with jspdf:
-
-- Paint page backgrounds only on new pages (in `addPage` callback), never re-paint over existing content in loops
-- Use a `checkPageBreak` helper that handles both page breaks and background painting
-
-- Include: header with trip title/dates, day sections with activities, selected picks, alternatives, rain plans, page numbers
-- Style consistently with the web app's color palette
-
-- Include packing list as a final section if generated
-- Add a budget summary page at the end
-
-## Useful Lookups (webSearch)
-
-- `"[city] 3 day itinerary reddit"` — real traveler pacing, not SEO content
-- `"rome2rio [city A] to [city B]"` — compares train/bus/flight/ferry with rough prices
-
-- `"numbeo cost of living [city]"` — meal/taxi/beer price baselines
-- `"seat61 [country]"` — train travel bible, especially Europe/Asia
-
-- `"[attraction] skip the line"` — whether advance booking is actually necessary
-
-## Common Pitfalls to Avoid
-
-1. Don't hardcode venues without links — always include mapLink and websiteLink
-2. Don't skip export functionality — users always want to take plans offline
-
-3. Don't forget group composition affects recommendations — babies need stroller access, elderly need less walking
-4. Don't build desktop-first — travelers use their phones
-
-5. Don't lose selection state on refresh — persist with localStorage or backend
-6. Don't try to build booking into the app — link to booking platforms instead
-
-7. Don't ignore travel times — a day with 4 activities spread across a region may not be realistic
-8. Don't recommend venues without checking seasonal availability — a summer beach activity shouldn't appear in a winter itinerary
-
-9. Don't show prices only in local currency — international travelers need conversion
-10. Don't treat multi-region trips as a flat list — segment by region with clear transfer days
-
-11. Don't forget packing needs change with activities — hiking gear, swimming gear, and fine dining outfits are all different
-12. Don't search for flights without knowing the origin city
-
-## Limitations
-
-- Can't see live prices/availability — user must verify before booking
-- Visa rules change — always confirm on official government sites
-
-- Can't book anything
+- `extraction.md` — Complete Python extraction scripts (Playwright)
+- `pitfalls.md` — Detailed common pitfalls and solutions
