@@ -1,327 +1,667 @@
 ---
-name: design-thinker
-description: Apply design thinking to validate ideas, define audiences, and prioritize directions.
+name: travel-assistant
+description: Plan trips, build itineraries, find flights and hotels, and estimate travel budgets.
 ---
 
-# Design Thinking
+# Travel Assistant
 
-Apply human-centered problem solving. Three frameworks dominate industry practice — pick based on what the user actually needs, don't default to IDEO's 5 phases.
+Build comprehensive travel planners tailored to the user's needs. This skill ensures the agent gathers all necessary information before building, chooses the right output format, and includes essential features from the start. It also covers practical travel knowledge — flights, entry requirements, pacing, and budgeting.
 
 ## When to Use
 
-- Ambiguous problem space, no obvious solution
-- "Why aren't users adopting X?" / "What should we build next?"
+- Itinerary building, flight/accommodation strategy, budget estimation
+- "What do I need to enter [country]?" — visa/vaccine/ETIAS checks
 
-- Stuck and needs structured divergence
-- "Who is this for?" / "Who should we target?" — audience definition and user persona synthesis
-
-- "Is this idea worth pursuing?" / "Should we invest in X?" — idea validation before committing resources
-- "We have too many ideas, which one?" / "Help me prioritize" — structured narrowing from many directions to one
-
-- "What problem are we actually solving?" — problem reframing when the real issue might be upstream
-- "Why did this product/feature fail?" — post-mortem through a design thinking lens (wrong problem, wrong audience, or wrong solution)
+- Building interactive trip planning web apps
 
 ## When NOT to Use
 
-- Known problem, known solution, just needs execution (skip straight to PRD — use product-manager skill)
-- Visual/UI implementation (use design skill)
+- Booking (can't transact); travel insurance (insurance-optimizer)
 
-- Technical debugging
-- Pure information gathering with no decision needed (use deep-research skill)
+## Step 1: Ask Output Format First
 
-- Competitive positioning or feature comparison (use competitive-analysis skill)
+Before building anything, ask the user what format they want:
 
-## Depth Calibration
+- **Interactive website** — Best for browsing, exploring options, and sharing with travel companions. Can include maps, filters, and selection tools.
+- **PDF report** — Best for offline use, printing, and taking on the trip. Clean, formatted document.
 
-Not every problem needs a full board. Before starting, gauge the scope and pick the right depth:
+- **Excel/spreadsheet** — Best for budget-focused planning, collaborative editing, and people who prefer tabular data.
+- **Combination** — e.g., a website with PDF export (most common for serious trip planning).
 
-### Quick Mode (10-15 min, 2-3 cards per phase)
+## Step 2: Gather Trip Details
 
-Use when: the user has a specific question like "should I build X or Y?", the domain is narrow, or they just want a structured opinion. Research is 1-2 searches. Canvas output is compact — skip sidebar annotations, limit to 2 concepts, use a single assumption card. No forces diagram.
+Collect these essentials before generating any content:
 
-### Standard Mode (30-45 min, full board)
+- **Where are you traveling from?** (origin city/airport — required for flight search)
+- **Dates and duration** — When and how long (or flexible?)
 
-Use when: the problem space is moderately open — "what should we build for market X?" or "why is feature Y underperforming?". Research is 3-5 searches across different angles. Full canvas board with all sections. Forces diagram for top concept only.
+- **Destinations / regions** — Specific cities, or open to suggestions?
+- **Group size and composition** — Number of adults, children, babies, elderly. This directly affects activity recommendations, restaurant choices, and accessibility needs (stroller-friendly, wheelchair access, etc.)
 
-### Deep Mode (60+ min, full board + extended research)
+- **Travel style** — Budget, mid-range, luxury, or mixed
+- **Priorities** — Food-focused, adventure, culture, relaxation, nightlife, nature, family fun
 
-Use when: high-stakes strategic decisions, entering new markets, or pivoting a product. Research is exhaustive — 5+ searches, reading full articles via webFetch, cross-referencing data. Full canvas board with forces diagrams for every concept, detailed assumption mapping, and confidence scoring. Consider launching parallel research subagents for different angles.
+- **Must-dos and must-avoids** — Any specific places, activities, or experiences they want or want to skip
+- **Pace preference** — Packed schedule vs. slow and relaxed
 
-Default to Standard Mode. Upgrade to Deep if the user's question involves a new market, significant investment, or a pivot. Downgrade to Quick if the question is binary or narrowly scoped.
+- **Dietary needs** — Allergies, vegetarian, etc. (affects restaurant recommendations)
 
-## Three Frameworks — Choose Wisely
+Do NOT search for flights without knowing the origin city — you will get it wrong.
 
-### 1. Double Diamond (UK Design Council, 2004) — for ambiguous problems
+## Step 3: Content Depth
 
-Two diamonds = two diverge-then-converge cycles. **Discover**(go wide on problem research) →**Define**(narrow to problem statement) →**Develop**(go wide on solutions) →**Deliver** (narrow to one, ship it).
+Ask how detailed they want the plan:
 
-Critical insight: most teams skip the first diamond and jump straight to solution brainstorming. The first diamond exists to prevent solving the wrong problem beautifully.
+- **High-level outline** — Day-by-day overview with main activities
+- **Detailed recommendations** — Specific restaurants, activities, alternatives, prices, links, and booking info
 
-**Use when**: problem isn't yet defined, timeline is weeks not days.
+- **Full concierge** — Everything above plus rain plans, backup options, and curated picks
 
-### 2. GV Design Sprint (Jake Knapp, Google Ventures, 2010) — for validation speed
+## Entry Requirements — Check Before Anything Else
 
-5 days, 5 phases, hard time-box. Map (Mon) → Sketch (Tue) → Decide (Wed) → Prototype (Thu) → Test with 5 real users (Fri). Full method free at `gv.com/sprint`and`designsprintkit.withgoogle.com`.
+Getting this wrong ends the trip at the airport. webSearch every time — rules change.
 
-**Known weakness**: users appear on Day 5, not Day 1. The sprint relies on team intuition to frame the problem — you can spend 5 days sprinting toward the wrong target. Fix: run JTBD interviews *before* the sprint to pick the problem.
+| Check | Source | Notes |
 
-**Use when**: problem is defined, team can commit 5 uninterrupted days, you need a go/no-go decision fast.
+|-------|--------|-------|
 
-**"5 users" is not arbitrary**: Nielsen Norman Group research shows 5 users find ~85% of usability problems. Diminishing returns after that.
+| Visa requirements | `travel.state.gov`(US citizens) or`[passport country] [destination] visa requirements` | |
 
-### 3. JTBD Switch Interview (Bob Moesta / Re-Wired Group) — for understanding why people buy
+| Schengen 90/180 (Europe) | `ec.europa.eu`calculator or`schengenvisainfo.com/visa-calculator` | 90 days in any rolling 180-day window. Does NOT reset on exit. Count days not months. Entry + exit days both count as full days. Schengen ≠ EU (UK, Ireland out; Switzerland, Norway in) |
 
-Not a workshop — a forensic interview technique. Interview people who *recently switched* (bought your product, or churned to a competitor). 45-60 minutes. Reconstruct their timeline, don't ask about features.
+| ETIAS (Europe) | `etias.com` | Pre-authorization now required even for visa-free travelers |
 
-**The Timeline** (walk backward through their actual purchase):
+| Passport validity | — | Many countries require 6 months validity beyond your departure date. Check blank pages too (some need 2+) |
 
-1. **First thought** — when did it first occur to you this was a problem?
-2. **Passive looking** — noticing solutions but not acting
+| Vaccines | `cdc.gov/travel` | Yellow fever is mandatory (with certificate) for some countries if arriving from an endemic zone |
 
-3. **Event one** — something happens that makes it urgent
-4. **Active looking** — comparing options, raised hand
+| Onward ticket proof | — | Some countries (Thailand, Philippines, Indonesia, Costa Rica, Peru) won't let you board without proof you're leaving |
 
-5. **Deciding** — what tipped it?
-6. **Buying** — the actual moment
+| Safety advisories | `travel.state.gov/content/travel/en/traveladvisories` | |
 
-**The Four Forces** (what made the switch happen):
+## Itinerary Pacing — The \#1 Mistake Is Overplanning
 
-| Force | Direction | Probe |
+### Hard limits
 
-|---|---|---|
+- **Max 1 anchor activity per half-day.** One museum in the morning, one neighborhood in the afternoon. Hour-by-hour schedules fall apart by day 2.
+- **Transit tax:** every change of location costs 30-60 min more than Google Maps says (finding the entrance, ticketing, getting lost once). Budget it.
 
-| Push of the situation | Toward switch | "What was happening that made the old way stop working?" |
+- **Day 1 after a long-haul flight is dead.** Plan a walk and an early dinner, nothing with a timed entry.
+- **3-night minimum per city** for multi-city trips. 2 nights = 1 real day. Fewer cities, done well, beats a checklist.
 
-| Pull of the new solution | Toward switch | "When you imagined having this, what got you excited?" |
+- **One unplanned afternoon per 3 days.** The best travel moments are unscheduled.
+- **Cluster by geography** — plot everything on a map first, then group by neighborhood. Never cross the city twice in a day.
 
-| Anxiety of the new | Against switch | "What worried you about switching?" |
+#### Known closure patterns
 
-| Habit of the present | Against switch | "What was good enough about what you had?" |
+- Europe: many museums closed Mondays (Louvre, Prado) or Tuesdays (Italy). Always verify.
+- Japan: many restaurants/shops closed one weekday (often Mon or Wed). Golden Week (late Apr-early May) = everything packed.
 
-Switch only happens when Push + Pull > Anxiety + Habit. If someone didn't buy, one of the blocking forces won.
+- Middle East: Friday is the weekend day; expect closures.
+- Siesta countries (Spain, Greece, parts of Italy): 2-5pm dead zone outside tourist cores.
 
-**Key technique**: ask about the *situation*, never the feature. Not "do you like the dashboard?" but "walk me through the last time you opened it — what were you in the middle of?" Reference: the "Mattress Interview" at `jobstobedone.org` — Moesta interviews a guy about buying a mattress for 45 min and uncovers it was actually about his marriage.
+## Step 4: Build with These Standards
 
-**Use when**: you have customers but don't understand why they chose you, or you're losing deals and don't know why.
+### Flights
 
-## Research Synthesis
+Search for flights using `webSearch`with queries like`"Google Flights [origin] to [destination] [dates]"`,`"Skyscanner [origin] to [destination] [month]"`.
 
-Research is only useful if it feeds directly into the framework phases. Follow this process to avoid the common failure of doing research and then ignoring it during ideation.
-
-### Step 1: Gather (DISCOVER phase)
-
-Run 3-5 web searches across different angles of the problem space. For each search, extract:
-
-- **Hard numbers** — market size, penetration rates, growth figures, demographic data
-- **Pain signals** — what people complain about, what's broken, what's missing
-
-- **Existing solutions** — who's already solving parts of this, and where are they falling short
-
-### Step 2: Distill (DEFINE phase)
-
-From the raw research, identify 2-3 **key insights** — non-obvious patterns that connect multiple data points. Each insight must be grounded in evidence from Step 1, not invented. Format each as:
-
-> **Insight**: [pattern observed]
->
-> **Evidence**: [specific data points or sources that support it]
->
-> **Implication**: [what this means for what we should build]
-
-These insights directly feed the HMW statement. The HMW should address the most important insight, not the most obvious problem.
-
-### Step 3: Ground (DEVELOP phase)
-
-Every solution concept must reference at least one insight from Step 2 and one data point from Step 1. This prevents "idea theater" — generating concepts that sound creative but ignore the research. If a concept can't be traced back to the research, cut it.
-
-### Step 4: Stress-test (DELIVER phase)
-
-For the recommended concept, revisit the research to identify what could invalidate it. Look for counter-evidence, missing data, or assumptions the research didn't cover. These become the riskiest assumptions to test.
-
-## Core Tools (Framework-Agnostic)
-
-**How Might We (HMW)** — reframe problem as opportunity. Scope test: too narrow bakes in the solution ("HMW add a share button"), too broad is unactionable ("HMW make users happy"). Right: "HMW help busy parents find 20-minute recipes without meal-planning guilt?"
-
-**Crazy 8s** (from GV Sprint) — fold paper into 8 panels, sketch 8 distinct ideas in 8 minutes. Forces past the obvious first 3 ideas. Works solo or in groups.
-
-**Assumption Mapping** — plot assumptions on Importance × Evidence 2×2. High-importance + low-evidence = test first. This picks your prototype target.
-
-**Empathy Map** (Dave Gray, XPLANE) — Say / Think / Do / Feel quadrants around a user. "Think" and "Feel" are where insight lives — they're the gap between what users say and what they do.
-
-**5-Act Interview** (GV test-day script): Friendly welcome → context questions → intro the prototype → tasks (watch, don't help) → debrief. One person interviews, team watches on video in another room and takes notes.
-
-**Adoption Forces (applied to every concept)** — The JTBD Four Forces framework is too useful to reserve only for JTBD analyses. For every solution concept in DEVELOP, map these four forces from the *target user's perspective*:
-
-| Force | Direction | Question to answer |
-
-|---|---|---|
-
-| Push | Toward adoption | What's painful enough about the status quo to make them try something new? |
-
-| Pull | Toward adoption | What's exciting about this concept — what do they imagine getting? |
-
-| Anxiety | Against adoption | What scares them about switching — cost, learning curve, risk, trust? |
-
-| Habit | Against adoption | What's good enough about their current way — why haven't they already changed? |
-
-Adoption happens when Push + Pull > Anxiety + Habit. If the forces don't balance toward adoption, the concept needs redesign — either amplify Push/Pull or reduce Anxiety/Habit. In Standard mode, do this for the top recommended concept. In Deep mode, do it for every concept.
-
-## Output Format
-
-```markdown
-
-# [Challenge]
-
-## Framework Used
-
-[Double Diamond / GV Sprint / JTBD — and why this one]
-
-## Problem Definition
-
-### HMW Statement
-
-### Key Insights (with evidence — quote or observation, not assumption)
-
-## [If JTBD] Forces Diagram
-
-| Push | Pull | Anxiety | Habit |
-
-|---|---|---|---|
-
-## Solution Concepts
-
-| Concept | Desirable? | Feasible? | Viable? | Riskiest assumption |
-
-|---|---|---|---|---|
-
-## Adoption Forces (for recommended concept, or all concepts in Deep mode)
-
-| Force | Assessment |
-
-|---|---|
-
-| Push (pain of status quo) | |
-
-| Pull (appeal of new solution) | |
-
-| Anxiety (fears about switching) | |
-
-| Habit (comfort of current way) | |
-
-| **Balance** | Push + Pull [>/<] Anxiety + Habit |
-
-## Recommendation
-
-### Conviction Level
-
-[Low / Medium / High] — State your confidence and what would change it.
-
-- **Current conviction**: [e.g., "Medium — the pain signal is strong but adoption behavior is unproven"]
-- **Would increase to High if**: [e.g., "3/5 merchants in a pilot use the app daily for 2 weeks"]
-
-- **Would decrease if**: [e.g., "merchants report they tried similar apps before and abandoned them"]
-
-## Prototype Plan
-
-- What to build (lowest fidelity that tests the assumption)
-- Who to test with (5 users, recruited how)
-
-- What "success" looks like
-
-## Next Steps
-
-```
-
-## Canvas Presentation
-
-When presenting design thinking analysis on the canvas, follow these rules for a clear, skimmable board.
-
-### Shape Types & When to Use Each
-
-| Shape | Use For | Why |
-
-|---|---|---|
-
-| `note` (sticky note) | Section headers, sidebar annotations, key stats | Fixed 200px width. Auto-sizes font based on text length — fewer words = bigger text. Perfect for bold single-word headers. |
-
-| `geo`(rectangle) | Content cards, full-width banners, problem statements | Respects`w`and`h`— use for wide content (500px+ cards, 1600px+ banners). Set`fill: "solid"` and pick a color. |
-
-| `geo`(arrow-down / arrow-right) | Flow indicators between sections | Shows the progression through the framework. Use`fill: "solid"`. |
-
-| `text` | Small inline labels like "vs" between forces | Auto-sizes, minimal visual weight. |
-
-### Layout Rules
-
-1. **Headers as sticky notes with minimal text** — Use 1-2 words max (e.g., "DISCOVER", "DEFINE", "FORCES"). The note shape auto-scales font size inversely to text length, so short text = large, skimmable headers.
-2. **Content cards as geo rectangles** — 500px wide for 3-column layouts, 780px for 2-column layouts, 1600px+ for full-width banners. Always set `fill: "solid"` and a color.
-
-3. **Left-column header notes, right-side content** — Place header sticky notes at x=1400, content cards starting at x=1670 (leaving a 70px gap after the 200px-wide header note).
-4. **Vertical spacing** — 80-100px between rows within a section, 120-150px between sections. This keeps the board breathable and skimmable.
-
-5. **Arrow shapes between sections** — Place `geo`shapes with`arrow-down` geo centered horizontally between sections to show flow. Use the section's color.
-6. **Annotation stickies as sidebar** — Place `note` shapes at x=3350 (far right) aligned vertically with their related section. Use for market stats, key quotes, risk callouts — short punchy content that adds context without cluttering the main flow.
-
-7. **Color coding by section** — Be consistent:
-
-- Violet: title, concepts
-- Blue: discover
-
-- Green: define
-- Orange: develop / forces
-
-- Red: deliver
-- Yellow: key callouts (problem statement, switch rule, recommendation)
-
-- Light-* variants for content cards within each section
-
-1. **JTBD Forces layout** — Use 2x2 grid: Push (top-left, light-red) vs Pull (top-right, light-green), Anxiety (bottom-left, orange) vs Habit (bottom-right, grey). Place arrow-right shapes and "vs" text labels between the pairs.
-
-### Canvas Gotchas
-
-- **Sticky notes (`note`type) are always 200px wide** — the`w` parameter is ignored. Plan layouts around this constraint.
-- **`labelColor: "white"` can cause rendering errors** — avoid it. Use lighter fill colors where default black text is readable.
-
-- **`color: "black"`on geo shapes with`fill: "solid"`causes errors** — use`grey` or a dark supported color instead.
-- **Always call `get_canvas_state` before placing shapes** — check for existing content and find empty space.
-
-- **Delete before recreate** — when updating shapes, delete first then create fresh. Updates to notes can behave unexpectedly.
-
-### Example: Placing a Section
+Present options with **direct links** to booking/search pages:
 
 ```text
 
-1. Header note (big text):
+**Option 1: [Airline] — $XXX roundtrip**
 
-{ type: "note", x: 1400, y: Y, w: 200, h: 200, color: "blue", text: "DISCOVER" }
+- Outbound: [date], [time] [origin] → [time] [dest] (Xh Xm, nonstop/1 stop)
+- Return: [date], [time] [dest] → [time] [origin] (Xh Xm, nonstop/1 stop)
 
-2. Content cards (3-column):
+- [Google Flights link](URL) | [Book direct with airline](URL)
 
-{ type: "geo", geo: "rectangle", x: 1670, y: Y, w: 500, h: 260, color: "light-blue", fill: "solid", text: "..." }
+**Option 2: [Airline] — $XXX roundtrip**
 
-{ type: "geo", geo: "rectangle", x: 2220, y: Y, w: 500, h: 260, color: "light-violet", fill: "solid", text: "..." }
-
-{ type: "geo", geo: "rectangle", x: 2770, y: Y, w: 500, h: 260, color: "light-green", fill: "solid", text: "..." }
-
-3. Flow arrow to next section:
-
-{ type: "geo", geo: "arrow-down", x: 2300, y: Y+300, w: 80, h: 60, color: "blue", fill: "solid" }
-
-4. Sidebar annotation:
-
-{ type: "note", x: 3350, y: Y, w: 200, h: 200, color: "yellow", text: "$45.5B\nmarket by 2028" }
+...
 
 ```
 
-## Research
+Include at least 3 options when possible: cheapest, best schedule, best airline. Note open-jaw options if doing a multi-city trip.
 
-- `webSearch("[user's problem domain] user research")` for prior art
-- `webFetch("https://www.gv.com/sprint/")` for full sprint method
+#### Flight search tools — use multiple, they surface different fares
 
-- `webSearch("[product category] reviews site:reddit.com")` — unfiltered user language for push/anxiety forces
-- IDEO Design Kit free methods: `designkit.org/methods`
+| Tool | What it's best at |
 
-## Hard Truths
+|------|-------------------|
 
-- Agent cannot run real interviews — can write the discussion guide, analyze transcripts the user pastes in, and build the synthesis
-- Personas without research are fiction. Push user for real data (support tickets, reviews, churn interviews) before building empathy maps
+| Google Flights | Speed; calendar price grid; search up to 7 origin + 7 destination airports at once; price-history graph shows if "now" is cheap |
 
-- Most "design thinking" fails because teams do ideation theater and skip the uncomfortable research. Bias toward the first diamond
+| Skyscanner | "Everywhere" destination (cheapest places from your airport, sorted by price); "Whole month" date view; surfaces budget carriers Google misses |
+
+| Skiplagged | Hidden-city fares — flight A→C with layover at B is cheaper than A→B, so you get off at B. Savings up to 60%. **Constraints:** carry-on only (checked bags go to C), one-way only (skipping a leg cancels the rest), don't do it repeatedly on the same airline (they ban accounts) |
+
+| Going.com / Secret Flying | Error fares, mistake prices — time-sensitive |
+
+##### Booking rules
+
+- Find the fare on an aggregator → **book direct with the airline.** OTAs (Expedia etc.) are useless when flights get cancelled — airline agents will say "call Expedia"
+- Domestic sweet spot: 1-3 months out. International: 2-6 months. Last-minute is almost always worse except on empty routes
+
+- Tuesday/Wednesday/Saturday departures are typically cheapest
+- Open-jaw (fly into city A, out of city B) via multi-city search — often cheaper than round-trip + ground transport
+
+### Hotels / Accommodations
+
+Search using `webSearch`for hotels in the destination area with queries like`"best hotels [neighborhood] [city] [budget level]"`,`"[city] hotels [dates] site:booking.com"`,`"[city] airbnb [neighborhood]"`.
+
+Present options with **direct links**:
+
+```text
+
+**[Hotel Name]** — $XXX/night | [neighborhood] | [rating] stars
+
+- [Key feature 1], [key feature 2] (e.g., rooftop pool, walkable to old town, free breakfast)
+- [Booking.com link](URL) | [Hotel website](URL)
+
+**[Hotel/Airbnb Name]** — $XXX/night | [neighborhood] | [rating]
+
+...
+
+```
+
+Include 3-5 options spanning the user's budget range. Note the neighborhood and why it's a good base. For multi-city trips, list accommodations per city.
+
+| Platform | Best for |
+
+|----------|----------|
+
+| Booking.com | Widest hotel inventory, free cancellation options, price match |
+
+| Airbnb | Apartments, longer stays, groups, kitchens |
+
+| Hostelworld | Budget/social travelers |
+
+| Hotel direct sites | Loyalty perks, best-rate guarantees |
+
+### Day-by-Day Itinerary
+
+Structure each day with anchor activities and restaurant recommendations with links:
+
+```text
+
+## Day X — [Neighborhood/Theme]
+
+**Anchor (AM):** [Activity] — book ahead? y/n — ~$XX — nearest metro: [station]
+
+**Lunch:** [Restaurant name](URL) — [cuisine, 1-line description] — ~$XX/person
+
+**Anchor (PM):** [Activity]
+
+**Dinner:** [Restaurant name](URL) — [cuisine, 1-line description] — ~$XX/person
+
+**Alt dinner:** [Restaurant name](URL) — [backup option]
+
+**Transit:** [A→B method, ~time, ~cost]
+
+**If it rains / you're tired:** [one swap]
+
+**Day est:** $XX
+
+```
+
+For restaurant links, search with `webSearch`for`"best [cuisine] restaurant [neighborhood] [city]"`or`"[city] [neighborhood] restaurants site:google.com/maps"`. Link to Google Maps, Yelp, or the restaurant's website.
+
+### Always Include from the Start
+
+1. **Links for every venue** — Every restaurant, activity, and accommodation must have:
+
+- A Google Maps link (`mapLink`)
+- A website URL (`websiteLink`) — use the venue's official site when possible
+
+- These should be in the data model from day one, not added later
+
+1. **PDF/Excel export** — If building a website, always include export functionality. Users will want to take their itinerary offline while traveling. Use `jspdf` for PDF generation on the client side.
+2. **Booking and availability context** — The app should connect to travel platforms for live data where possible, and fall back to deep links when direct integration isn't available:
+
+#### Target platforms and their capabilities
+
+- **Accommodations**: Booking.com, Airbnb, Expedia, Hotels.com — search availability by dates/location/group size, show prices, ratings, reviews, photos, amenities, cancellation policies
+- **Restaurants**: OpenTable, TheFork, Resy — search availability by date/time/party size, show ratings, reviews, cuisine type, price tier, reservation slots
+
+- **Activities/Experiences**: GetYourGuide, Viator, Fever, Klook — search by destination/dates, show availability, prices, ratings, reviews, duration, cancellation policy
+- **Transportation**: Trainline, Rome2Rio, FlixBus, local transit APIs — search routes, schedules, prices, duration between destinations
+
+- **Car Rental**: Rentalcars.com, AutoEurope — search by pickup/dropoff location and dates, show vehicle options, prices, insurance
+
+##### Integration approach (in priority order)
+
+1. **Replit integrations** — Check if a Replit integration exists for any of these platforms. If so, use it for direct API access (availability search, reviews, pricing). This is the preferred method.
+2. **Direct APIs** — If no Replit integration exists but the platform offers a public or partner API (e.g., Booking.com Affiliate API, GetYourGuide Partner API), use it with appropriate API keys stored as secrets.
+
+3. **Web search enrichment** — Use web search to find current reviews, ratings, prices, and availability for venues. Parse and display relevant data.
+4. **Deep links as fallback** — When no API access is available, generate deep links that pre-fill search parameters on the platform:
+
+- Booking.com: `https://www.booking.com/searchresults.html?ss={destination}&checkin={date}&checkout={date}&group_adults={n}&group_children={n}`
+- Airbnb: `https://www.airbnb.com/s/{destination}/homes?checkin={date}&checkout={date}&adults={n}&children={n}&infants={n}`
+
+- OpenTable: `https://www.opentable.com/s?term={restaurant}&covers={n}&dateTime={datetime}`
+- GetYourGuide: `https://www.getyourguide.com/s/?q={activity}&date_from={date}&date_to={date}`
+
+- Expedia: `https://www.expedia.com/Hotel-Search?destination={destination}&startDate={date}&endDate={date}&rooms=1&adults={n}`
+
+###### Data to surface from these platforms when available
+
+- Availability status (available / sold out / limited)
+- Price range and specific pricing
+
+- User ratings and review count
+- Photos
+
+- Cancellation/refund policy
+- Key amenities or highlights
+
+- Booking confirmation status
+
+**Important:** Always check for new Replit integrations before falling back to deep links. The integration landscape evolves — what isn't available today may be available tomorrow.
+
+1. **Persistent state** — Selection state (which items the user picks) should survive page refresh. Use localStorage at minimum, or a lightweight backend for sharing.
+2. **Mobile-first design** — Trip planners are most useful on phones while traveling. Design mobile-first with responsive breakpoints. Consider PWA features for offline access.
+
+3. **Collaborative features** — For group trips, consider:
+
+- Shareable links
+- Voting/favoriting on options
+
+- Comments on activities
+- At minimum, make the plan easy to share (PDF export, copy link)
+
+### Web App — Map + Itinerary
+
+**Always build a web app** that combines two views the user can switch between:
+
+1. **Map view** — all locations plotted on an interactive map with color-coded markers by type (airports, hotels, activities, restaurants). Each marker has a popup with name, time, and links. Connect same-day stops with route lines so the user can see the flow.
+2. **Itinerary view** — a beautiful, card-based day-by-day layout. Each day is a card with the day number, neighborhood/theme, and a timeline of activities, meals, and transit. Include photos or icons for each stop, estimated costs, and direct links to book or learn more.
+
+Use the **Nominatim API** (OpenStreetMap) for geocoding addresses to lat/lng — no API key required.
+
+The user should be able to toggle between map and itinerary views. Clicking a day in the itinerary should highlight that day's markers on the map.
+
+### AI-Powered Recommendations
+
+Use AI integrations to generate smarter, personalized content rather than relying solely on hardcoded data:
+
+- **Destination research** — Use an AI model to research destinations based on the user's preferences (travel style, group composition, interests) and generate tailored restaurant, activity, and accommodation suggestions.
+- **Seasonality awareness** — Factor in the time of year when recommending activities. Suggest outdoor markets and harvest festivals in fall, ski resorts in winter, beaches and hiking in summer, cherry blossoms in spring. Flag activities that may be closed or less enjoyable in the chosen season.
+
+- **Personalization** — Adjust recommendations based on group composition. A trip with babies should emphasize stroller-friendly paths, early dinner reservations, and nap-friendly schedules. A trip with adventurous adults should prioritize hikes, wine tours, and late-night dining.
+- **Local events** — Research festivals, concerts, exhibitions, and seasonal markets happening during the travel dates and suggest them as bonus activities.
+
+### Real-Time Data Integration
+
+Where possible, enrich the planner with live information:
+
+- **Weather forecasts** — Pull weather data for the travel dates and destination. Show expected conditions on each day card. Use this to inform rain plan recommendations.
+- **Exchange rates** — For international trips, show current exchange rates and convert budget estimates to the traveler's home currency.
+
+- **Event calendars** — Check for local holidays, festivals, and closures that affect the itinerary.
+- **Venue hours and closures** — Verify opening hours and seasonal closures. Flag restaurants closed on specific days (e.g., many Italian restaurants close Mondays). Alert if a suggested venue is likely to be closed on the planned visit day.
+
+- **Implementation** — Use web search or external APIs to fetch this data. Cache results to avoid repeated lookups. Display weather/events as supplementary info on day cards, not as blocking requirements.
+
+### Transportation Planning
+
+Include travel logistics between stops:
+
+- **Driving/transit times** — Show estimated travel time between each day's activities. This helps users judge whether a day plan is realistic. Use Google Maps distance estimates or similar.
+- **Optimal routing** — If a day has multiple stops, suggest the best order to minimize driving. Group nearby activities together.
+
+- **Transfer days** — For multi-region trips, explicitly plan transfer days with:
+- Departure and arrival times
+
+- Recommended routes (scenic vs. fastest)
+- Luggage logistics (hotel checkout times, car rental pickups/dropoffs)
+
+- Suggested stops along the way (rest stops, scenic viewpoints, lunch spots)
+- **Transport modes** — Note whether each leg is best done by car, train, bus, ferry, cable car, or walking. Include ticket booking links where applicable.
+
+- **Data model** — Add transport-related fields to the day itinerary:
+
+```typescript
+
+interface TransportLeg {
+
+from: string;
+
+to: string;
+
+mode: 'car' | 'train' | 'bus' | 'ferry' | 'cable-car' | 'walking' | 'flight';
+
+durationMinutes: number;
+
+distance?: string;
+
+notes?: string;
+
+bookingLink?: string;
+
+}
+
+interface DayItinerary {
+
+// ...existing fields...
+
+transport?: TransportLeg[];
+
+}
+
+```
+
+### Packing List Generator
+
+Based on trip parameters, generate a suggested packing list:
+
+- **Weather-based** — Pull expected weather for the destinations and dates. Suggest layers for variable weather, rain gear if rain is likely, sun protection for warm destinations.
+- **Activity-based** — Add items based on planned activities (hiking boots for mountain trails, swimsuit for lake/beach, smart casual for fine dining, comfortable shoes for city walking).
+
+- **Baby/child-specific** — If traveling with babies or young children, suggest: portable high chair, stroller rain cover, baby carrier for trails, snacks, entertainment for transit, travel crib if not provided by accommodation.
+- **Destination-specific** — Note cultural requirements (modest dress for religious sites, specific adapter types for power outlets, local SIM card recommendations).
+
+- **Duration-based** — Scale quantities to trip length. Suggest laundry considerations for trips over a week.
+- **Categorize the list** — Group items by: Clothing, Toiletries, Electronics, Documents, Baby/Kids, Activity Gear, Miscellaneous.
+
+### Cost Estimation and Budget Tracking
+
+Go beyond static price estimates:
+
+- **Currency conversion** — For international trips, detect the traveler's home currency and show prices in both local and home currency. Use current exchange rates.
+- **Dynamic pricing** — Where possible, link to actual pricing sources rather than static estimates. Note that prices vary by season and should be verified.
+
+- **Budget categories** — Break costs down by: Accommodation, Dining, Activities, Transportation, Shopping/Souvenirs, Miscellaneous.
+- **Daily budget view** — Show estimated spend per day alongside the itinerary, so users can see which days are expensive and where to cut back.
+
+- **Running total** — Show cumulative spend as the user assigns restaurants and activities to days, so they can track against their overall budget.
+- **Group cost splitting** — For group trips, show per-person costs alongside total costs. Account for different pricing (e.g., children free, adult tickets).
+
+#### Budget estimation reference (per person)
+
+| Category | Budget | Mid | High | Notes |
+
+|----------|--------|-----|------|-------|
+
+| Sleep /night | $25-50 | $80-180 | $250+ | Hostels/guesthouses → 3-star → boutique |
+
+| Food /day | $15-30 | $40-80 | $120+ | Street + one sit-down → restaurants → tasting menus |
+
+| Local transit /day | $5-15 | $15-30 | $50+ | Metro pass → occasional taxi → car+driver |
+
+| Activities /day | $0-20 | $30-60 | $100+ | Free walking tours → paid entries → private guides |
+
+Southeast Asia / Central America / Eastern Europe: use the low end. Western Europe / Japan / Australia: mid-to-high. Switzerland / Norway / Iceland: add 30% to whatever you estimated.
+
+**Always add:** intercity transport (trains/flights between cities — often the hidden budget killer), travel insurance (~4-8% of trip cost), SIM/eSIM (~$20-40), visa fees, 10-15% buffer.
+
+### Budget Summary
+
+| Category | Est. Total |
+
+|----------|-----------|
+
+| Flights | $XXX |
+
+| Accommodation (X nights) | $XXX |
+
+| Food | $XXX |
+
+| Activities/Entries | $XXX |
+
+| Local Transport | $XXX |
+
+| **Trip Total**|**$X,XXX** |
+
+### Trip Templates
+
+Save and reuse trip structures:
+
+- **Save as template** — Allow completed trip plans to be saved as reusable templates. Strip personal details but keep the structure, venue recommendations, and day flow.
+- **Template library** — Maintain a collection of proven itineraries that can serve as starting points. Tag templates by destination, duration, travel style, and group type.
+
+- **Customizable templates** — When loading a template, let users adjust dates, swap venues, and modify the pace while keeping the overall structure.
+- **Implementation** — Store templates as JSON files with the full itinerary structure. Include metadata (destination, duration, style, best season, group type) for search and filtering.
+
+### Multi-Region Trip Logic
+
+Handle trips that span multiple destinations or regions:
+
+- **Region segmentation** — Clearly separate the itinerary into region blocks (e.g., "Lake Garda — Days 1-7" and "Dolomites — Days 8-14"). Use visual badges and color coding to distinguish regions.
+- **Transfer planning** — Automatically identify transfer days between regions. Suggest departure times, scenic routes, and midway lunch stops.
+
+- **Region-specific recommendations** — Tailor restaurant and activity suggestions to each region. Don't suggest a Lake Garda restaurant for a Dolomites day.
+- **Luggage logistics** — Note when hotel changes require packing up. Suggest leaving heavy luggage at a storage point if doing a day trip before checking into the next region's accommodation.
+
+- **Suggested day allocation** — Based on the number of attractions and the pace preference, suggest how many days to allocate to each region. Flag if a region is over-packed or under-utilized.
+
+### Data Architecture
+
+Structure venue data with these fields from the start:
+
+```typescript
+
+interface BookingInfo {
+
+platform: string;
+
+deepLink: string;
+
+rating?: number;
+
+reviewCount?: number;
+
+price?: string;
+
+availability?: 'available' | 'limited' | 'sold-out' | 'unknown';
+
+cancellationPolicy?: string;
+
+lastChecked?: string;
+
+}
+
+interface Restaurant {
+
+id: string;
+
+name: string;
+
+city: string;
+
+region: string;
+
+cuisine: string;
+
+priceRange: string;
+
+description: string;
+
+mustTry: string;
+
+familyFriendly: boolean;
+
+mapLink: string;
+
+websiteLink?: string;
+
+bookingInfo?: BookingInfo[];
+
+michelinStatus?: string;
+
+closedOn?: string[];
+
+suggestedMeal: 'lunch' | 'dinner' | 'either';
+
+suggestedDays?: number[];
+
+}
+
+interface Activity {
+
+id: string;
+
+name: string;
+
+city: string;
+
+region: string;
+
+category: string;
+
+duration: string;
+
+priceRange: string;
+
+description: string;
+
+highlights: string[];
+
+familyFriendly: boolean;
+
+strollerAccessible: boolean;
+
+mapLink: string;
+
+websiteLink?: string;
+
+bookingInfo?: BookingInfo[];
+
+seasonalAvailability?: string[];
+
+suggestedDays?: number[];
+
+}
+
+interface Accommodation {
+
+id: string;
+
+name: string;
+
+region: string;
+
+stars: number;
+
+priceRange: string;
+
+features: string[];
+
+familyFriendly: boolean;
+
+babyFriendly: boolean;
+
+mapLink: string;
+
+websiteLink: string;
+
+bookingInfo?: BookingInfo[];
+
+checkInTime?: string;
+
+checkOutTime?: string;
+
+why: string;
+
+}
+
+```
+
+### Feature Checklist
+
+For a full-featured web-based travel planner, include:
+
+- [ ] Day-by-day itinerary (timeline view)
+- [ ] Board/Kanban view for visual overview
+
+- [ ] Restaurant catalog with filters and "Add to Day" picker
+- [ ] Activity catalog with category filters and "Add to Day" picker
+
+- [ ] Selection system (context/state) for assigning items to days
+- [ ] "Your Picks" section on each day showing assigned restaurants/activities
+
+- [ ] Interactive map with color-coded markers
+- [ ] Accommodation recommendations
+
+- [ ] Budget breakdown with per-day and per-person views
+- [ ] PDF export of full itinerary (including picks, alternatives, rain plans)
+
+- [ ] Map, website, and booking links on every venue card
+- [ ] Dining and activity alternatives per day
+
+- [ ] Rain/bad weather backup plans
+- [ ] Region badges on day cards
+
+- [ ] Transportation time estimates between stops
+- [ ] Packing list generator
+
+- [ ] Weather forecast integration
+- [ ] Currency conversion for international trips
+
+- [ ] Persistent state (localStorage or backend)
+- [ ] Mobile-responsive design
+
+### Design Defaults
+
+For travel planners, warm and inviting palettes work well:
+
+- Use destination-inspired colors (e.g., terracotta/olive/amber for Italy, blue/white for Greece, red/gold for Japan, sage/slate for Scandinavia)
+- Serif headings (Playfair Display, Cormorant) + clean sans-serif body (DM Sans, Inter)
+
+- Subtle animations for expanding sections (Framer Motion)
+- Card-based layouts for restaurants and activities
+
+- Cream/warm backgrounds rather than pure white
+- Region-specific accent colors for multi-destination trips
+
+### PDF Export Implementation
+
+When generating PDFs with jspdf:
+
+- Paint page backgrounds only on new pages (in `addPage` callback), never re-paint over existing content in loops
+- Use a `checkPageBreak` helper that handles both page breaks and background painting
+
+- Include: header with trip title/dates, day sections with activities, selected picks, alternatives, rain plans, page numbers
+- Style consistently with the web app's color palette
+
+- Include packing list as a final section if generated
+- Add a budget summary page at the end
+
+## Useful Lookups (webSearch)
+
+- `"[city] 3 day itinerary reddit"` — real traveler pacing, not SEO content
+- `"rome2rio [city A] to [city B]"` — compares train/bus/flight/ferry with rough prices
+
+- `"numbeo cost of living [city]"` — meal/taxi/beer price baselines
+- `"seat61 [country]"` — train travel bible, especially Europe/Asia
+
+- `"[attraction] skip the line"` — whether advance booking is actually necessary
+
+## Common Pitfalls to Avoid
+
+1. Don't hardcode venues without links — always include mapLink and websiteLink
+2. Don't skip export functionality — users always want to take plans offline
+
+3. Don't forget group composition affects recommendations — babies need stroller access, elderly need less walking
+4. Don't build desktop-first — travelers use their phones
+
+5. Don't lose selection state on refresh — persist with localStorage or backend
+6. Don't try to build booking into the app — link to booking platforms instead
+
+7. Don't ignore travel times — a day with 4 activities spread across a region may not be realistic
+8. Don't recommend venues without checking seasonal availability — a summer beach activity shouldn't appear in a winter itinerary
+
+9. Don't show prices only in local currency — international travelers need conversion
+10. Don't treat multi-region trips as a flat list — segment by region with clear transfer days
+
+11. Don't forget packing needs change with activities — hiking gear, swimming gear, and fine dining outfits are all different
+12. Don't search for flights without knowing the origin city
+
+## Limitations
+
+- Can't see live prices/availability — user must verify before booking
+- Visa rules change — always confirm on official government sites
+
+- Can't book anything
